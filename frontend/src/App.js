@@ -1,0 +1,19 @@
+import './App.css';
+import SignUp from './SignUp';
+import Home from './Home';
+import Login from './Login';
+import ForgotPassword from './ForgotPassword';
+import { Route, Routes } from 'react-router-dom';
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Login />} />
+      <Route path="/signup" element={<SignUp />} />
+      <Route path="/home" element={<Home />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+    </Routes>
+  );
+}
+
+export default App;
