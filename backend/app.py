@@ -87,6 +87,29 @@ def logout():
     session.clear()
     return jsonify({"message": "Déconnexion réussie"}), 200
 
+@app.route("/reset-password", methods=["POST"])
+def reset_password():
+    data = request.json
+    email = data.get("email")
+    new_password = data.get("new_password")
+
+    if not email or not new_password:
+        return jsonify({"error": "Champs manquants"}), 400
+
+    user = User.query.filter_by(email=email).first()
+
+    if not user:
+        return jsonify({"error": "Utilisateur non trouvé."}), 404
+
+    # Hash du nouveau mot de passe
+    hashed_password = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+
+    user.mot_de_passe = hashed_password
+    db.session.commit()
+
+    return jsonify({"message": "Mot de passe réinitialisé avec succès."}), 200
+
+
 
 if __name__ == "__main__":
     with app.app_context():

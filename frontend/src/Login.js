@@ -85,7 +85,11 @@ function Login() {
         </form>
 
         <div className="mt-3 text-center">
-          <a href="/forgot-password">Mot de passe oublié ?</a>
+          <a href="/forgot-password" onClick={() => {
+              localStorage.setItem("resetEmail", email);
+              }}>
+              Mot de passe oublié ?
+          </a>
         </div>
       </div>
     </div>
