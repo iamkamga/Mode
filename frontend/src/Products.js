@@ -1,0 +1,315 @@
+import React, { useMemo, useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import "bootstrap/dist/css/bootstrap.min.css";
+import "bootstrap-icons/font/bootstrap-icons.css";
+import "./css/style.css";
+import "./css/products.css";
+
+export default function Products() {
+  const [search, setSearch] = useState("");
+  const [gender, setGender] = useState("homme");
+
+  // NEW: prénom depuis le localStorage
+  const [prenom, setPrenom] = useState(null);
+  useEffect(() => {
+    const p = localStorage.getItem("prenom");
+    if (p) setPrenom(p);
+  }, []);
+
+  // Données démo – adapte/branche tes vraies données
+  const products = useMemo(
+    () => [
+      { id: 1, tag: "T Shirt Cotton",   title: "T-Shirt Ajusté Basique",            price: 75,  img: "/images/tshirt1.avif" },
+      { id: 2, tag: "T-Shirt col rond", title: "T-Shirt Basique En Tissu Épais",    price: 60,  img: "/images/tshirt2.avif" },
+      { id: 3, tag: "T Shirt Cotton",   title: "Gilet zippé manches longues",       price: 120, img: "/images/gilet1.webp" },
+      { id: 4, tag: "Sweat oversize imprimé", title: "Sweat oversize imprimé",      price: 85,  img: "/images/sweat1.webp" },
+      { id: 5, tag: "T-Shirt brodé",    title: "T-Shirt brodé",                     price: 65,  img: "/images/tshirt3.avif" },
+      { id: 6, tag: "T-Shirt minimal",  title: "T-Shirt minimal",                   price: 70,  img: "/images/tshirt4.avif" },
+      { id: 7, tag: "T Shirt Cotton",   title: "T-Shirt Ajusté Basique",            price: 75,  img: "/images/tshirt5.webp" },
+      { id: 8, tag: "T-Shirt col rond", title: "T-Shirt Basique En Tissu Épais",    price: 60,  img: "/images/tshirt6.webp" },
+      { id: 9, tag: "T Shirt Cotton",   title: "Gilet zippé manches longues",       price: 120, img: "/images/gilet2.jpg" },
+      { id: 10, tag: "Sweat oversize imprimé", title: "Sweat oversize imprimé",      price: 85,  img: "/images/sweat2.webp" },
+      { id: 11, tag: "T-Shirt brodé",    title: "T-Shirt brodé",                     price: 65,  img: "/images/tshirt7.png" },
+      { id: 12, tag: "T-Shirt minimal",  title: "T-Shirt minimal",                   price: 70,  img: "/images/tshirt8.webp" },
+      
+
+    ],
+    []
+  );
+
+  
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => p.title.toLowerCase().includes(q));
+  }, [products, search]);
+
+  /* ---------------- Pagination (flèches flottantes) ---------------- */
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
+
+  const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filtered.slice(indexOfFirstItem, indexOfLastItem);
+
+  const goToPage = (page) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+      // remonte un peu pour que l’utilisateur voie la grille du haut
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  // Réinitialiser à la page 1 si le nombre d’items change (recherche)
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  // Navigation clavier ← →
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "ArrowRight") goToPage(currentPage + 1);
+      if (e.key === "ArrowLeft") goToPage(currentPage - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [currentPage, totalPages]);
+  /* ----------------------------------------------------------------- */
+
+  return (
+    <div>
+      {/* ========= HEADER ========= */}
+      <header className="container-fluid header py-3">
+        <div className="d-flex justify-content-between align-items-center">
+          <div className="align-items-center">
+            <Link to="/home">
+              <img
+                src="/images/logo.png"
+                alt="CasaMode Logo"
+                style={{ height: "80px" }}
+                className="ms-3 logo"
+              />
+            </Link>
+          </div>
+
+          <h5
+            className="text-center text-dark m-0"
+            style={{ fontFamily: "Lucida Calligraphy" }}
+          >
+            La mode qui te suit partout
+          </h5>
+
+          <nav className="navbar navbar-expand-lg navbar-light p-0">
+  <button
+    className="navbar-toggler"
+    type="button"
+    data-bs-toggle="collapse"
+    data-bs-target="#menu"
+  >
+    <span className="navbar-toggler-icon"></span>
+  </button>
+
+  <div className="collapse navbar-collapse" id="menu">
+    <ul className="navbar-nav ms-auto d-flex align-items-center">
+      <li className="nav-item">
+        <Link to="/home" className="nav-link text-dark">Accueil</Link>
+      </li>
+      <li className="nav-item">
+        <a href="#" className="nav-link text-dark">Nouveautés</a>
+      </li>
+      <li className="nav-item">
+        <a href="#" className="nav-link text-dark">Contact</a>
+      </li>
+      <li className="nav-item panier ms-3">
+        <a href="#" className="nav-link text-dark"><i className="bi bi-cart2"></i></a>
+      </li>
+      <li className="nav-item wishlist ms-3">
+        <a href="#" className="nav-link text-dark"><i className="bi bi-heart"></i></a>
+      </li>
+
+      {/* NEW: badge utilisateur SI connecté */}
+      {prenom && (
+        <li className="nav-item ms-3 d-flex align-items-center user-badge px-3 py-1">
+          <i className="bi bi-person me-2" />
+          <span className="fw-bold">{prenom}</span>
+        </li>
+      )}
+      {/* Si pas connecté: rien n’apparaît */}
+    </ul>
+  </div>
+</nav>
+        </div>
+      </header>
+      {/* ========= /HEADER ========= */}
+
+      <main className="container-xxl my-4 products-page">
+        <div className="row g-4">
+          {/* ===== Filtres ===== */}
+          <aside className="col-12 col-lg-3">
+            <div className="filters-card p-3">
+              <h6 className="fw-bold mb-3">Filtres</h6>
+
+              <div className="mb-4">
+                <div className="filter-label">TAILLE</div>
+                <div className="sizes mt-2 d-flex gap-2 flex-wrap">
+                  {["XS", "S", "M", "L", "XL", "2X"].map((s) => (
+                    <span key={s} className="size-box">{s}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <div className="filter-label">GENRE</div>
+                <div className="mt-2">
+                  <div className="form-check">
+                    <input className="form-check-input" type="radio" name="gender" id="g-femme"
+                           checked={gender === "femme"} onChange={() => setGender("femme")} />
+                    <label className="form-check-label" htmlFor="g-femme">Femme</label>
+                  </div>
+                  <div className="form-check">
+                    <input className="form-check-input" type="radio" name="gender" id="g-homme"
+                           checked={gender === "homme"} onChange={() => setGender("homme")} />
+                    <label className="form-check-label" htmlFor="g-homme">Homme</label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <div className="d-flex justify-content-between align-items-center">
+                  <div className="filter-label">CATEGORIE</div>
+                  <i className="bi bi-chevron-right small"></i>
+                </div>
+                <div className="text-muted small mt-1">—</div>
+              </div>
+
+              <div className="mb-4">
+                <div className="filter-label">COULEUR</div>
+                <div className="mt-2 d-flex align-items-center gap-3">
+                  <span className="color-dot bg-primary"></span>
+                  <span className="color-dot bg-warning"></span>
+                  <span className="color-dot bg-dark"></span>
+                  <span className="color-dot bg-light border"></span>
+                  <span className="color-dot bg-info"></span>
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <div className="d-flex justify-content-between align-items-center">
+                  <div className="filter-label">PLAGE DE PRIX</div>
+                  <i className="bi bi-chevron-right small"></i>
+                </div>
+                <div className="text-muted small mt-1">—</div>
+              </div>
+
+              <button className="btn btn-warning w-100 rounded-pill">RÉINITIALISER LES FILTRES</button>
+            </div>
+          </aside>
+
+          {/* ===== Colonne produits ===== */}
+          <section className="col-12 col-lg-9">
+            {/* En-tête comme la maquette */}
+            <div className="listing-head mb-4">
+              <div className="crumb small text-muted">Collection – CasaMode</div>
+              <h2 className="list-title">NOS ARTICLES</h2>
+
+              <div className="top-search d-inline-flex align-items-center px-3">
+                <i className="bi bi-search me-2" />
+                <input
+                  type="text"
+                  className="form-control border-0 shadow-0 p-0"
+                  placeholder="Rechercher"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Grille produits */}
+            <div className="row g-4">
+              {currentItems.map((p) => (
+                <div key={p.id} className="col-12 col-md-6 col-xl-4">
+                  <article className="product-card h-100">
+                    <div className="img-wrap">
+                      <img src={p.img} alt={p.title} />
+                    </div>
+                    <div className="meta">
+                      <div className="tag">{p.tag}</div>
+                      <div className="title">{p.title}</div>
+                      <div className="d-flex justify-content-between align-items-center mt-2">
+                        <div className="price">{p.price}$</div>
+                        <button className="btn btn-sm btn-warning rounded-pill px-3">Voir</button>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+              {/* Pagination centrée sous la grille */}
+              {totalPages > 1 && (
+                  <div className="center-pager mt-4">
+                   <button
+                        className="pager-arrow"
+                        aria-label="Page précédente"
+                        onClick={() => goToPage(currentPage - 1)}
+                        disabled={currentPage === 1}
+                         title="Précédent"
+                  >
+                  <i className="bi bi-chevron-left" />
+                  </button>
+
+               <span className="pager-indicator">{currentPage} / {totalPages}</span>
+
+                  <button
+                        className="pager-arrow"
+                        aria-label="Page suivante"
+                        onClick={() => goToPage(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                        title="Suivant"
+                  >
+              <i className="bi bi-chevron-right" />
+                  </button>
+          </div>
+          )}
+
+      </main>
+
+      {/* ========= FOOTER ========= */}
+      <footer className="text-lg-start mt-5 py-4 border-top footer">
+        <div className="container">
+          <div className="d-flex justify-content-between">
+            <div className="d-flex flex-column">
+              <p style={{ fontSize: "18px" }}>
+                <Link to="/home" className="text-dark text-decoration-none">
+                  CasaMode
+                </Link>
+              </p>
+              <p>Copyright © 2025 CasaMode. Tous droits réservés.</p>
+            </div>
+
+            <div className="d-flex flex-column text-end">
+              <p className="mb-1">
+                <a href="#" className="text-dark text-decoration-none">Mentions légales</a>
+              </p>
+              <p className="mb-1">
+                <a href="#" className="text-dark text-decoration-none">Contact</a>
+              </p>
+            </div>
+          </div>
+
+          <div className="d-flex justify-content-center gap-4 my-3">
+            <a href="#" className="text-dark"><i className="bi bi-facebook fs-4" /> CasaMode</a>
+            <a href="#" className="text-dark"><i className="bi bi-twitter fs-4" /> CasaMode</a>
+            <a href="#" className="text-dark"><i className="bi bi-instagram fs-4" /> CasaMode_officiel</a>
+            <a href="#" className="text-dark"><i className="bi bi-tiktok fs-4" /> CasaMode_officiel</a>
+          </div>
+        </div>
+      </footer>
+      {/* ========= /FOOTER ========= */}
+
+  </div>
+  );
+}

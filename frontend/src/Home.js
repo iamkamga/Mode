@@ -100,7 +100,7 @@ function Home() {
                     <li className="nav-item ms-3">
                       <Link to="/signup" className="nav-link text-dark">
                         <i className="bi bi-person-plus-fill me-1"></i>
-                        S’inscrire
+                        S'inscrire
                       </Link>
                     </li>
                     <li className="nav-item ms-3">
@@ -139,7 +139,7 @@ function Home() {
           </h2>
 
           <a
-            href="#"
+            href="products"
             className="btn text-light"
             style={{
               padding: "12px 25px",

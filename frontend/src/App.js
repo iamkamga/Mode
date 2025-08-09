@@ -3,7 +3,9 @@ import SignUp from './SignUp';
 import Home from './Home';
 import Login from './Login';
 import ForgotPassword from './ForgotPassword';
+import Products from "./Products";
 import { Route, Routes } from 'react-router-dom';
+
 
 function App() {
   return (
@@ -13,6 +15,7 @@ function App() {
       <Route path="/signup" element={<SignUp />} />
       <Route path="/home" element={<Home />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/products" element={<Products />} />
     </Routes>
   );
 }
