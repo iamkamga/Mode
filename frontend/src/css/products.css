@@ -55,17 +55,17 @@
   border-radius: 14px;
   background: #fff;
   overflow: hidden;
-  transition: transform .12s ease, box-shadow .12s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .product-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 26px rgba(0,0,0,.06);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.06);
 }
 
 .product-card .img-wrap {
   width: 100%;
-  padding-top: 78%;        /* un peu plus haut que 70% */
+  padding-top: 78%; /* un peu plus haut que 70% */
   position: relative;
   background: #f3f3f3;
 }
@@ -98,22 +98,35 @@
 }
 
 /* --- header/footer (harmonie avec Home) --- */
-.header { background-color: #ece3c9; }
-.footer { background-color: #ece3c9; }  /* même couleur que le header */
-.panier, .wishlist, .user { background-color: #f69609; border-radius: 50%; }
+.header {
+  background-color: #ece3c9;
+}
+.footer {
+  background-color: #ece3c9;
+} /* même couleur que le header */
+.panier,
+.wishlist,
+.user {
+  background-color: #f69609;
+  border-radius: 50%;
+}
 
 /* petits ajustements */
-.products-page { margin-top: 6px; }
+.products-page {
+  margin-top: 6px;
+}
 
 /* --- bandeau "Listing head" façon maquette ---- */
-.listing-head .crumb { margin-bottom: 6px; }
+.listing-head .crumb {
+  margin-bottom: 6px;
+}
 .listing-head .list-title {
   font-weight: 700;
   font-size: 22px;
-  letter-spacing: .5px;
+  letter-spacing: 0.5px;
 }
 .listing-head .top-search {
-  border: 1px solid #e5e5e5;        /* cadre visible */
+  border: 1px solid #e5e5e5; /* cadre visible */
   height: 44px;
   border-radius: 10px;
   background: #fff;
@@ -139,12 +152,22 @@
   color: #fff;
   display: grid;
   place-items: center;
-  box-shadow: 0 8px 20px rgba(0,0,0,.25);
-  transition: transform .15s ease, opacity .15s ease, background .15s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
 }
-.pager-arrow:hover { transform: translateY(-1px); opacity: .95; }
-.pager-arrow:disabled { background: #424242; opacity: .5; cursor: not-allowed; }
-.pager-arrow i { font-size: 1.1rem; line-height: 0; }
+.pager-arrow:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+}
+.pager-arrow:disabled {
+  background: #424242;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pager-arrow i {
+  font-size: 1.1rem;
+  line-height: 0;
+}
 
 .pager-indicator {
   font-weight: 600;
@@ -153,10 +176,12 @@
   text-align: center;
 }
 /* Badge utilisateur (orange) */
-.user-badge{
-  background-color:#f69609;
-  color:#fff;
-  border-radius:9999px;
-  line-height:1;
+.user-badge {
+  background-color: #f69609;
+  color: #fff;
+  border-radius: 9999px;
+  line-height: 1;
 }
-.user-badge i{ font-size:1.1rem; }
+.user-badge i {
+  font-size: 1.1rem;
+}

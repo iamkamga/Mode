@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "./css/contact-split.css"; // <-- nouveau CSS
-
+// import "../css/contact.css"; // <-- ancien CSS, à supprimer si non utilisé
 export default function Contact() {
   // --- même logique que Home pour l'utilisateur
   const [prenom, setPrenom] = useState(null);
@@ -63,6 +63,7 @@ export default function Contact() {
     phone: "+1 438-5535-0101",
     email: "casamode@casamode.com",
   };
+
 
   return (
     <>
@@ -375,35 +376,22 @@ export default function Contact() {
           </div>
 
           <div className="d-flex justify-content-center gap-4 my-3">
-            <a
-              href="#"
-              className="text-dark"
-              
-            >
+            <a href="#" className="text-dark">
               <i className="bi bi-facebook fs-4"></i> Facebook_officiel
             </a>
-            <a
-              href="#"
-              className="text-dark"
-            >
+            <a href="#" className="text-dark">
               <i className="bi bi-twitter fs-4"></i> Tweter_officiel
             </a>
-            <a
-              href="#"
-              className="text-dark"
-            >
+            <a href="#" className="text-dark">
               <i className="bi bi-instagram fs-4"></i> Instagrame_officiel
             </a>
-            <a
-              href="#"
-              className="text-dark"
-            >
+            <a href="#" className="text-dark">
               <i className="bi bi-tiktok fs-4"></i> TikTok_officiel
             </a>
           </div>
         </div>
+        
       </footer>
     </>
   );
 }
-
