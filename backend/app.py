@@ -1,16 +1,29 @@
-from flask import Flask, request, jsonify, session
+import os
+from flask import Flask, request, jsonify, send_from_directory, session, send_from_directory, url_for
 from flask_cors import CORS
-from config import SQLALCHEMY_DATABASE_URI, SQLALCHEMY_TRACK_MODIFICATIONS, SECRET_KEY
-from models import db, User
+from datetime import datetime
+from decimal import Decimal
+from config import (
+    SQLALCHEMY_DATABASE_URI, SQLALCHEMY_TRACK_MODIFICATIONS, SECRET_KEY,
+    UPLOAD_FOLDER, ALLOWED_EXTENSIONS
+)
+from models import db, User, Product
 import bcrypt
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = SQLALCHEMY_DATABASE_URI
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = SQLALCHEMY_TRACK_MODIFICATIONS
 app.secret_key = SECRET_KEY
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 db.init_app(app)
 CORS(app, supports_credentials=True)
+
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+def allowed_file(filename: str) -> bool:
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 @app.route("/signup", methods=["POST"])
 def signup():
@@ -109,6 +122,72 @@ def reset_password():
 
     return jsonify({"message": "Mot de passe réinitialisé avec succès."}), 200
 
+
+# Servir les images uploadées
+@app.route("/uploads/<path:filename>")
+def uploads(filename):
+    return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+
+# ------------- ROUTE: CRÉER UN PRODUIT -------------
+@app.route("/admin/products", methods=["POST"])
+def create_product():
+    try:
+        form = request.form
+
+        # Champs requis (adapte si besoin)
+        required = ["name", "price", "stock", "size", "category", "gender"]
+        missing = [f for f in required if not form.get(f)]
+        if missing:
+            return jsonify({"error": f"Champs manquants: {', '.join(missing)}"}), 400
+
+        # Conversions propres (price/cost -> Decimal, stock -> int, booleans)
+        def to_decimal(val):
+            return Decimal(str(val)) if val not in (None, "",) else None
+
+        price = to_decimal(form.get("price"))
+        cost  = to_decimal(form.get("cost"))
+        stock = int(form.get("stock", 0))
+        promo  = str(form.get("promo", "false")).lower() in ("true", "1", "on", "yes")
+        active = str(form.get("active", "true")).lower() in ("true", "1", "on", "yes")
+
+        image_url = None
+        file = request.files.get("image")
+        if file and allowed_file(file.filename):
+            fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(file.filename)
+            file.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
+            # URL absolue accessible dans le front
+            image_url = url_for("uploads", filename=fname, _external=True)
+
+        product = Product(
+            name        = form.get("name"),
+            description = form.get("description") or None,
+            price       = price,
+            cost        = cost,
+            stock       = stock,
+            size        = form.get("size"),
+            color       = form.get("color") or None,
+            category    = form.get("category"),
+            gender      = form.get("gender"),
+            promo       = promo,
+            active      = active,
+            image_url   = image_url
+        )
+
+        db.session.add(product)
+        db.session.commit()
+
+        return jsonify({"product": product.to_dict()}), 201
+
+    except Exception as e:
+        db.session.rollback()
+        print("ERR create_product:", e)
+        return jsonify({"error": "Erreur serveur"}), 500
+
+# ------------- ROUTE: LISTER LES PRODUITS -------------
+@app.route("/admin/products", methods=["GET"])
+def list_products():
+    products = Product.query.order_by(Product.created_at.desc()).all()
+    return jsonify([p.to_dict() for p in products]), 200
 
 
 if __name__ == "__main__":
