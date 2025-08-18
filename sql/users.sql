@@ -20,8 +20,31 @@ CREATE TABLE users (
     mot_de_passe TEXT NOT NULL,
     accepte_emails BOOLEAN NOT NULL
 );
+-- Table des messages de contact
+CREATE TABLE IF NOT EXISTS ventevetements.contact_messages (
+  id           BIGSERIAL PRIMARY KEY,
+  nom          VARCHAR(100) NOT NULL,
+  email        VARCHAR(255) NOT NULL,
+  sujet        VARCHAR(20)  NOT NULL,
+  message      TEXT         NOT NULL,
+  created_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  status       VARCHAR(20)  NOT NULL DEFAULT 'nouveau',
+  CONSTRAINT sujet_valide CHECK (sujet IN ('Information','Réclamation','Aide','Autre'))
+);
+-- Un petit index pour l’admin (tri/recherches récents)
+CREATE INDEX IF NOT EXISTS idx_contact_messages_created_at
+  ON ventevetements.contact_messages (created_at DESC);
+
 
 COMMIT;
 select * from users;
 SELECT * FROM ventevetements.users;
+
+-- Schéma au cas où
+-- CREATE SCHEMA IF NOT EXISTS ventevetements;
+
+SELECT * 
+FROM ventevetements.contact_messages
+ORDER BY id DESC
+LIMIT 10;
 
