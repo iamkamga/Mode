@@ -63,9 +63,6 @@ Ouvrez le dossier **backend** dans une première fenêtre VS Code (ou un termina
 ```bash
 cd backend
 
-# créer un environnement virtuel (ex: Python 3.13)
-python -m venv venv_py313
-
 # activer l’environnement (Windows)
 venv_py313\Scripts\activate
 

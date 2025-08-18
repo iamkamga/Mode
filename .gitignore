@@ -1,6 +1,32 @@
 venv/
 backend/venv/
 
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Node
+node_modules/
+
+# Builds
+dist/
+build/
+
+# Env & secrets
+.env
+frontend/.env
+backend/.env
+
+# Uploads / médias
+uploads/
+backend/uploads/
+
+# OS
+.DS_Store
+Thumbs.db
+
 
  
 # Python
@@ -27,4 +53,5 @@ backend/uploads/
  
 # OS
 .DS_Store
-Thumbs.db
+Thumbs.db__pycache__/
+*.pyc

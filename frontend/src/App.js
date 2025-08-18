@@ -4,8 +4,9 @@ import Home from './Home';
 import Login from './Login';
 import ForgotPassword from './ForgotPassword';
 import Products from "./Products";
+import AddProduct from "./AddProduct";
 import { Route, Routes } from 'react-router-dom';
-import Contact from "./Contact";
+
 
 
 function App() {
@@ -17,10 +18,8 @@ function App() {
       <Route path="/home" element={<Home />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/products" element={<Products />} />
-      <Route path="/contact" element={<Contact />} />
+      <Route path="/admin/products/add" element={<AddProduct />} />
     </Routes>
-    
-  
   );
 }
 
