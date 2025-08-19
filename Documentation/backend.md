@@ -7,13 +7,13 @@ cd backend
 python -m venv venv_py313
 
 # activer l’environnement (Windows)
-venv_py313\Scripts\activate
-
-# installer les dépendances
-pip install flask flask_sqlalchemy flask_cors bcrypt psycopg2
+venv_py313/Scripts/activate
 #instal psycopg2
 pip install psycopg2-binary
 pip install "psycopg[binary]"
+# installer les dépendances
+pip install flask flask_sqlalchemy flask_cors bcrypt psycopg2
+
 # démarrer l’API
 python app.py
 ```
@@ -27,3 +27,4 @@ python app.py
 - POST /logout – vider la session
 - POST /reset-password – réinitialisation du mot de passe (sans email, version locale)
   CORS est activé avec supports_credentials=True pour permettre l'utilisation des cookies/session côté navigateur.
+

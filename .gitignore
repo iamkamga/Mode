@@ -1,57 +1,60 @@
+# --- Environnements virtuels Python ---
+.venv/
 venv/
-backend/venv/
+venv*/               # ex: venv_py313
+*/venv*/
+backend/venv*/
 
-# Python
+# --- Python : caches & artefacts ---
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
 *.pyd
+*.so
+*.egg-info/
+pip-wheel-metadata/
+.python-version
+.pytest_cache/
+.coverage*
+htmlcov/
 
-# Node
+# --- Node / React ---
 node_modules/
+.npm/
+.pnp.*
+.eslintcache
+.parcel-cache/
+.turbo/
+coverage/
 
-# Builds
-dist/
+# --- Builds (Python & React) ---
 build/
+dist/
+frontend/build/
 
-# Env & secrets
+# --- Variables d'environnement ---
 .env
+*.env
 frontend/.env
 backend/.env
+# garder des exemples versionnés si besoin :
+!.env.example
+!frontend/.env.example
+!backend/.env.example
 
-# Uploads / médias
+# --- Uploads / médias générés ---
 uploads/
 backend/uploads/
 
-# OS
+# --- Logs ---
+*.log
+logs/
+
+# --- OS / éditeurs ---
 .DS_Store
 Thumbs.db
-
-
- 
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
- 
-# Node
-node_modules/
- 
-# Builds
-dist/
-build/
- 
-# Env & secrets
-.env
-frontend/.env
-backend/.env
- 
-# Uploads / médias
-uploads/
-backend/uploads/
- 
-# OS
-.DS_Store
-Thumbs.db__pycache__/
-*.pyc
+.idea/
+.vscode/
+*.swp
+*.swo
+.history/
