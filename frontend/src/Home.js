@@ -63,9 +63,9 @@ function Home() {
                   </a>
                 </li>
                 <li className="nav-item">
-                  <a href="#" className="nav-link text-dark">
+                  <Link to="/contact" className="nav-link text-dark">
                     Contact
-                  </a>
+                  </Link>
                 </li>
                 <li className="nav-item panier ms-3">
                   <a href="#" className="nav-link text-dark">
@@ -203,11 +203,7 @@ function Home() {
 
       <section className="genre mt-5 mb-5">
         <div className="card shadow-sm" style={{ width: "18rem" }}>
-          <img
-            src="/images/Femme.webp"
-            className="card-img-top"
-            alt="Femme"
-          />
+          <img src="/images/Femme.webp" className="card-img-top" alt="Femme" />
           <div className="card-body">
             <h5 className="card-title">Femme</h5>
             <p className="card-text">Découvrez toute la collection Femme.</p>
@@ -218,11 +214,7 @@ function Home() {
         </div>
 
         <div className="card shadow-sm" style={{ width: "18rem" }}>
-          <img
-            src="/images/Homme.webp"
-            className="card-img-top"
-            alt="Homme"
-          />
+          <img src="/images/Homme.webp" className="card-img-top" alt="Homme" />
           <div className="card-body">
             <h5 className="card-title">Homme</h5>
             <p className="card-text">Découvrez toute la collection Homme.</p>
