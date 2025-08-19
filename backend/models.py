@@ -52,3 +52,26 @@ class Product(db.Model):
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
+# ---------- Contact messages ----------
+class ContactMessage(db.Model):
+    __tablename__ = "contact_messages"
+    __table_args__ = {"schema": "ventevetements"}
+
+    id = db.Column(db.BigInteger, primary_key=True)
+    nom = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(255), nullable=False)
+    sujet = db.Column(db.String(20), nullable=False)  # ex: information/claim/help/other
+    message = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), server_default=db.func.now(), nullable=False)
+    status = db.Column(db.String(20), nullable=False, server_default="nouveau")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "nom": self.nom,
+            "email": self.email,
+            "sujet": self.sujet,
+            "message": self.message,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "status": self.status,
+        }

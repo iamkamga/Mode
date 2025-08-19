@@ -1,25 +1,68 @@
-import os
+import os, smtplib  
 from flask import Flask, request, jsonify, send_from_directory, session, send_from_directory, url_for
 from flask_cors import CORS
 from datetime import datetime
 from decimal import Decimal
 from config import (
     SQLALCHEMY_DATABASE_URI, SQLALCHEMY_TRACK_MODIFICATIONS, SECRET_KEY,
-    UPLOAD_FOLDER, ALLOWED_EXTENSIONS
+    UPLOAD_FOLDER, ALLOWED_EXTENSIONS 
 )
-from models import db, User, Product
+from models import db, User, Product, ContactMessage
 import bcrypt
 from werkzeug.utils import secure_filename
-
+from email.message import EmailMessage
+# --------------------------
+# App & configuration
+# --------------------------
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = SQLALCHEMY_DATABASE_URI
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = SQLALCHEMY_TRACK_MODIFICATIONS
 app.secret_key = SECRET_KEY
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-
 db.init_app(app)
 CORS(app, supports_credentials=True)
+ALLOWED_SUBJECTS = {"Information", "Réclamation","Aide","Autre"}
+# --------------------------
+# Helpers
+# --------------------------
+def send_ack_email(to_email: str, nom: str, sujet: str):
+    """
+    Envoie un accusé de réception **si** SMTP est configuré via variables d'env :
+      SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM
+    Sinon, on n'envoie rien (mais on ne bloque pas la requête).
+    """
+    host = os.getenv("SMTP_HOST")
+    port = int(os.getenv("SMTP_PORT", "587"))
+    user = os.getenv("SMTP_USER")
+    pwd = os.getenv("SMTP_PASS")
+    sender = os.getenv("SMTP_FROM", user)
 
+    if not (host and user and pwd and sender):
+        # SMTP non configuré → on ne tente pas l'envoi
+        return
+
+    msg = EmailMessage()
+    msg["Subject"] = "Accusé de réception — CasaMode"
+    msg["From"] = sender
+    msg["To"] = to_email
+    msg.set_content(
+        f"""Bonjour {nom},
+
+Nous avons bien reçu votre message (sujet : {sujet}).
+Notre équipe vous répondra dans les plus brefs délais.
+
+Merci,
+CasaMode
+"""
+    )
+
+    with smtplib.SMTP(host, port) as s:
+        s.starttls()
+        s.login(user, pwd)
+        s.send_message(msg)
+
+
+# --------------------------
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 def allowed_file(filename: str) -> bool:
@@ -182,7 +225,49 @@ def create_product():
         db.session.rollback()
         print("ERR create_product:", e)
         return jsonify({"error": "Erreur serveur"}), 500
+    
+# ------------- ROUTE: ENVOYER UN MESSAGE DE CONTACT -------------
+@app.post("/api/contact")
+def post_contact():
+    data = request.json or {}
 
+    # Validation (tous obligatoires)
+    for field in ("nom", "email", "sujet", "message"):
+        if not data.get(field):
+            return jsonify({"error": f"Le champ '{field}' est obligatoire."}), 400
+
+    if data["sujet"] not in ALLOWED_SUBJECTS:
+        return jsonify({"error": "Sujet invalide."}), 400
+
+    try:
+        cm = ContactMessage(
+            nom=data["nom"].strip(),
+            email=data["email"].strip().lower(),
+            sujet=data["sujet"],
+            message=data["message"].strip(),
+        )
+        db.session.add(cm)
+        db.session.commit()
+
+        # accusé de réception (non bloquant si SMTP non configuré)
+        try:
+            send_ack_email(to_email=cm.email, nom=cm.nom, sujet=cm.sujet)
+        except Exception as e:
+            print("ACK email erreur:", e)
+
+        return jsonify({"ok": True, "message": "Votre message a été envoyé avec succès."}), 201
+
+    except Exception as e:
+        db.session.rollback()
+        print("Erreur enregistrement contact:", e)
+        return jsonify({"error": "Impossible d'enregistrer votre message pour le moment."}), 500
+
+
+@app.get("/api/admin/contact-messages")
+def list_contact_messages():
+    # À protéger plus tard (auth/admin). Pour l’instant, utile pour vérifier rapidement.
+    msgs = db.session.execute(db.select(ContactMessage).order_by(ContactMessage.created_at.desc())).scalars().all()
+    return jsonify([m.to_dict() for m in msgs])
 # ------------- ROUTE: LISTER LES PRODUITS -------------
 @app.route("/admin/products", methods=["GET"])
 def list_products():
