@@ -6,6 +6,8 @@ import ForgotPassword from './ForgotPassword';
 import Products from "./Products";
 import AddProduct from "./AddProduct";
 import { Route, Routes } from 'react-router-dom';
+import Contact from "./Contact";
+
 
 
 
@@ -19,6 +21,7 @@ function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/products" element={<Products />} />
       <Route path="/admin/products/add" element={<AddProduct />} />
+      <Route path="/contact" element={<Contact />} />
     </Routes>
   );
 }
