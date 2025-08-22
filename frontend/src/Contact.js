@@ -36,12 +36,15 @@ export default function Contact() {
     setSending(true);
     setAlert(null);
     try {
-      await axios.post(
-        "http://127.0.0.1:5000/api/contact",
-        { ...form, sujet: "Information" },
-        {
-          headers: { "Content-Type": "application/json" },
-          withCredentials: true,
+      // await axios.post(
+      //   "http://127.0.0.1:5000/api/contact",
+      //   { ...form, sujet: "Information" },
+      //   {
+      //     headers: { "Content-Type": "application/json" },
+      //     withCredentials: true,
+      await axios.post("http://127.0.0.1:5000/api/contact", form, {
+        headers: { "Content-Type": "application/json" },
+        withCredentials: true,
         }
       );
       setAlert({
@@ -63,7 +66,6 @@ export default function Contact() {
     phone: "+1 438-5535-0101",
     email: "casamode@casamode.com",
   };
-
 
   return (
     <>
@@ -390,7 +392,6 @@ export default function Contact() {
             </a>
           </div>
         </div>
-        
       </footer>
     </>
   );

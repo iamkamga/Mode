@@ -35,6 +35,25 @@ CREATE TABLE IF NOT EXISTS ventevetements.contact_messages (
 CREATE INDEX IF NOT EXISTS idx_contact_messages_created_at
   ON ventevetements.contact_messages (created_at DESC);
 
+  -- Create table products
+  CREATE TABLE product (
+    id BIGSERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    price NUMERIC(10,2) NOT NULL,
+    cost NUMERIC(10,2),
+    stock INTEGER NOT NULL DEFAULT 0,
+    size VARCHAR(10) NOT NULL,
+    color VARCHAR(50),
+    category VARCHAR(50) NOT NULL,
+    gender VARCHAR(10) NOT NULL,
+    promo BOOLEAN NOT NULL DEFAULT FALSE,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    image_url TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 
 COMMIT;
 select * from users;
@@ -48,3 +67,5 @@ FROM ventevetements.contact_messages
 ORDER BY id DESC
 LIMIT 10;
 
+-- Select table product
+select * from product;
