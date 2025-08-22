@@ -319,7 +319,7 @@ function Home() {
                 </a>
               </p>
               <p className="mb-1">
-                <a href="#" className="text-dark text-decoration-none">
+                <a href="contact" className="text-dark text-decoration-none">
                   Contact
                 </a>
               </p>

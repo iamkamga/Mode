@@ -3,6 +3,7 @@ from flask import Flask, request, jsonify, send_from_directory, session, send_fr
 from flask_cors import CORS
 from datetime import datetime
 from decimal import Decimal
+from sqlalchemy import text
 from config import (
     SQLALCHEMY_DATABASE_URI, SQLALCHEMY_TRACK_MODIFICATIONS, SECRET_KEY,
     UPLOAD_FOLDER, ALLOWED_EXTENSIONS 
@@ -22,6 +23,10 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 db.init_app(app)
 CORS(app, supports_credentials=True)
 ALLOWED_SUBJECTS = {"Information", "Réclamation","Aide","Autre"}
+VALID_STATUSES = {"nouveau", "lu", "traite"}
+ADMIN_KEY = os.getenv("ADMIN_KEY", "dev-admin")
+
+
 # --------------------------
 # Helpers
 # --------------------------
@@ -67,7 +72,7 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 def allowed_file(filename: str) -> bool:
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
-
+# ------ AUTH ---
 @app.route("/signup", methods=["POST"])
 def signup():
     data = request.json
@@ -261,13 +266,12 @@ def post_contact():
         db.session.rollback()
         print("Erreur enregistrement contact:", e)
         return jsonify({"error": "Impossible d'enregistrer votre message pour le moment."}), 500
-
-
-@app.get("/api/admin/contact-messages")
-def list_contact_messages():
-    # À protéger plus tard (auth/admin). Pour l’instant, utile pour vérifier rapidement.
-    msgs = db.session.execute(db.select(ContactMessage).order_by(ContactMessage.created_at.desc())).scalars().all()
-    return jsonify([m.to_dict() for m in msgs])
+# --------------------------
+# @app.get("/api/admin/contact-messages")
+# def list_contact_messages():
+#     # À protéger plus tard (auth/admin). Pour l’instant, utile pour vérifier rapidement.
+#     msgs = db.session.execute(db.select(ContactMessage).order_by(ContactMessage.created_at.desc())).scalars().all()
+#     return jsonify([m.to_dict() for m in msgs])
 # ------------- ROUTE: LISTER LES PRODUITS -------------
 @app.route("/admin/products", methods=["GET"])
 def list_products():
@@ -275,7 +279,80 @@ def list_products():
     return jsonify([p.to_dict() for p in products]), 200
 
 
+# --------------------------Admine routes--------------------------
+def _require_admin():
+    key = request.headers.get("X-Admin-Key")
+    if not ADMIN_KEY or key != ADMIN_KEY:
+        return jsonify({"error": "Accès admin requis."}), 403
+
+ 
+
+
+# Dossier uploads
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+# ---------------------------
+@app.get("/api/admin/contact-messages")
+def list_contact_messages():
+    need = _require_admin()
+    if need: return need
+    msgs = db.session.execute(
+        db.select(ContactMessage).order_by(ContactMessage.created_at.desc())
+    ).scalars().all()
+    return jsonify([m.to_dict() for m in msgs])
+
+@app.patch("/api/admin/contact-messages/<int:msg_id>")
+def update_contact_status(msg_id: int):
+    need = _require_admin()
+    if need: return need
+
+    payload = request.json or {}
+    new_status = str(payload.get("status", "")).lower()
+    if new_status not in VALID_STATUSES:
+        return jsonify({"error": "Statut invalide."}), 400
+
+    msg = db.session.get(ContactMessage, msg_id)
+    if not msg:
+        return jsonify({"error": "Message introuvable."}), 404
+
+    msg.status = new_status
+    db.session.commit()
+    return jsonify(msg.to_dict())
+
+@app.post("/api/admin/contact-messages/<int:msg_id>/reply")
+def reply_contact_message(msg_id: int):
+    """
+    MODE MAILTO : pas d'envoi côté serveur.
+    On marque simplement le message "traite". L'envoi réel est fait
+    par le client e-mail local via mailto: depuis le front.
+    """
+    need = _require_admin()
+    if need:
+        return need
+
+    msg = db.session.get(ContactMessage, msg_id)
+    if not msg:
+        return jsonify({"error": "Message introuvable."}), 404
+
+    msg.status = "traite"
+    db.session.commit()
+
+    return jsonify({
+        "ok": True,
+        "message": "Mode mailto : aucun envoi serveur. Utilisez votre client e-mail.",
+        "item": msg.to_dict(),
+    }), 200
+    # Facultatif : marquer comme traité
+    msg.status = "traite"
+    db.session.commit()
+
+    return jsonify({"ok": True, "message": "Email envoyé.", "item": msg.to_dict()}), 200
+
 if __name__ == "__main__":
     with app.app_context():
+        
+        # Créer le schéma si nécessaire
+        db.session.execute(text("CREATE SCHEMA IF NOT EXISTS ventevetements"))
+        db.session.commit()
+        # Créer les tables si elles n'existent pas
         db.create_all()
     app.run(debug=True)

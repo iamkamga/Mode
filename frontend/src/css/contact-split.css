@@ -53,7 +53,8 @@
   width:100%;
   border:none;
   color:#111;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  /* background: linear-gradient(90deg, var(--accent), var(--accent-2)); */
+  background:linear-gradient(90deg,#F69609, #ff7a59);
   padding:.8rem 1rem; border-radius:8px; font-weight:700; letter-spacing:.4px;
 }
 .btn-submit:disabled{ opacity:.7; }

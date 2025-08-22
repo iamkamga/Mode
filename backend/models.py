@@ -18,6 +18,7 @@ class User(db.Model):
 
 class Product(db.Model):
     __tablename__ = "products"
+    # __table_args__ = {"schema": "ventevetements"}  # ← AJOUTE ÇA
     id          = db.Column(db.BigInteger, primary_key=True)
     name        = db.Column(db.Text, nullable=False)
     description = db.Column(db.Text)
