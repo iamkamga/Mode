@@ -442,3 +442,18 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
     monospace;
 }
+
+/* Header */
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%; /* pour que le logo soit rond */
+  object-fit: cover;
+  cursor: pointer;
+}
