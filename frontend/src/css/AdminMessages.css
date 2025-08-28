@@ -10,7 +10,6 @@
   --outline: #e3e7ef;
   --row: #fafbff;
   --shadow: 0 10px 30px rgb(15 30 60 / 0.08);
-
 }
 
 /* Si l’utilisateur préfère sombre (auto) */
@@ -32,7 +31,7 @@
 
 /* Forçage manuel via data-theme (toggle) */
 :root[data-theme="light"] {
-  --bg: #ECE3C9;
+  --bg: #ece3c9;
   --surface: #ffffff;
   --card: #ffffff;
   --muted: #5d6b7e;
@@ -42,8 +41,7 @@
   --new: #7b8aa1;
   --outline: #e3e7ef;
   --row: #fafbff;
-  --shadow: 0 1px 2px #e49d03 ;
-
+  --shadow: 0 1px 2px #e49d03;
 }
 :root[data-theme="dark"] {
   --bg: #0b0c10;
@@ -64,7 +62,6 @@ html,
 body {
   background: var(--bg);
   color: var(--text);
-
 }
 .container {
   max-width: 1400px;
@@ -444,4 +441,19 @@ body {
   margin: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
     monospace;
+}
+
+/* Header */
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%; /* pour que le logo soit rond */
+  object-fit: cover;
+  cursor: pointer;
 }
