@@ -297,9 +297,9 @@ export default function Products() {
                   </a>
                 </li>
                 <li className="nav-item">
-                  <a href="#" className="nav-link text-dark">
+                  <Link to="/contact" className="nav-link text-dark">
                     Contact
-                  </a>
+                  </Link>
                 </li>
                 <li className="nav-item panier ms-3">
                   <a href="#" className="nav-link text-dark">
@@ -529,7 +529,7 @@ export default function Products() {
                 </a>
               </p>
               <p className="mb-1">
-                <a href="#" className="text-dark text-decoration-none">
+                <a href="contact" className="text-dark text-decoration-none">
                   Contact
                 </a>
               </p>
