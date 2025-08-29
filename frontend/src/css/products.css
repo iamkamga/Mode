@@ -47,6 +47,7 @@
 .search-box input:focus {
   outline: none;
   box-shadow: none;
+  
 }
 
 /* --- cartes produits --- */
@@ -55,17 +56,17 @@
   border-radius: 14px;
   background: #fff;
   overflow: hidden;
-  transition: transform .12s ease, box-shadow .12s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .product-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 26px rgba(0,0,0,.06);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.06);
 }
 
 .product-card .img-wrap {
   width: 100%;
-  padding-top: 78%;        /* un peu plus haut que 70% */
+  padding-top: 78%; /* un peu plus haut que 70% */
   position: relative;
   background: #f3f3f3;
 }
@@ -98,26 +99,40 @@
 }
 
 /* --- header/footer (harmonie avec Home) --- */
-.header { background-color: #ece3c9; }
-.footer { background-color: #ece3c9; }  /* même couleur que le header */
-.panier, .wishlist, .user { background-color: #f69609; border-radius: 50%; }
+.header {
+  background-color: #ece3c9;
+}
+.footer {
+  background-color: #ece3c9;
+} /* même couleur que le header */
+.panier,
+.wishlist,
+.user {
+  background-color: #f69609;
+  border-radius: 50%;
+}
 
 /* petits ajustements */
-.products-page { margin-top: 6px; }
+.products-page {
+  margin-top: 6px;
+}
 
 /* --- bandeau "Listing head" façon maquette ---- */
-.listing-head .crumb { margin-bottom: 6px; }
+.listing-head .crumb {
+  margin-bottom: 6px;
+}
 .listing-head .list-title {
   font-weight: 700;
   font-size: 22px;
-  letter-spacing: .5px;
+  letter-spacing: 0.5px;
 }
 .listing-head .top-search {
-  border: 1px solid #e5e5e5;        /* cadre visible */
+  border: 1px solid #e5e5e5; /* cadre visible */
   height: 44px;
   border-radius: 10px;
   background: #fff;
   margin-top: 10px;
+  padding: 25px;
   width: 360px;
 }
 
@@ -139,12 +154,22 @@
   color: #fff;
   display: grid;
   place-items: center;
-  box-shadow: 0 8px 20px rgba(0,0,0,.25);
-  transition: transform .15s ease, opacity .15s ease, background .15s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
 }
-.pager-arrow:hover { transform: translateY(-1px); opacity: .95; }
-.pager-arrow:disabled { background: #424242; opacity: .5; cursor: not-allowed; }
-.pager-arrow i { font-size: 1.1rem; line-height: 0; }
+.pager-arrow:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+}
+.pager-arrow:disabled {
+  background: #424242;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pager-arrow i {
+  font-size: 1.1rem;
+  line-height: 0;
+}
 
 .pager-indicator {
   font-weight: 600;
@@ -153,10 +178,239 @@
   text-align: center;
 }
 /* Badge utilisateur (orange) */
-.user-badge{
-  background-color:#f69609;
-  color:#fff;
-  border-radius:9999px;
-  line-height:1;
+.user-badge {
+  background-color: #f69609;
+  color: #fff;
+  border-radius: 9999px;
+  line-height: 1;
 }
-.user-badge i{ font-size:1.1rem; }
+.user-badge i {
+  font-size: 1.1rem;
+}
+
+/*===========================================================================================*/
+
+/* ==== Carte filtres ==== */
+.filters-card {
+  border: 1px solid #eee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+
+/* Titres de section */
+.filter-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: #6c757d;
+  font-weight: 700;
+}
+
+/* ==== Chips génériques (catégories & tailles) ==== */
+
+.size-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.9rem;
+  color: #111;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+}
+
+
+/* ==== Segmented (genre) ==== */
+.segmented {
+  display: inline-flex;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+}
+.segmented .seg-btn {
+  padding: 8px 14px;
+  font-weight: 600;
+  color: #111;
+  border: none;
+  background: transparent;
+}
+.segmented .seg-btn.active {
+  background: #ffca2c;
+  color: #fff;
+}
+.segmented .seg-btn:hover {
+  
+  color: #2ca0ff;
+}
+
+/* ==== Couleurs ==== */
+.color-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-block;
+  cursor: pointer;
+  position: relative;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08) inset;
+}
+.color-swatch.active {
+  outline: 2px solid #ffca2c;
+  outline-offset: 2px;
+}
+
+/* ==== Double slider prix ==== */
+.range {
+  position: relative;
+  height: 38px;
+}
+.range-track {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 17px;
+  height: 6px;
+  background: #e9ecef;
+  border-radius: 6px;
+}
+.range-track .fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #ffca2c;
+  border-radius: 6px;
+}
+.range input[type="range"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 100%;
+  pointer-events: none; /* on utilise juste les thumbs */
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+.range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffca2c;
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 1px #ffffff;
+}
+.range input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #111;
+  border: 2px solid #fff;
+}
+
+/* mini aides */
+.help-muted {
+  color: #9aa0a6;
+  font-size: 0.85rem;
+}
+
+/* =================== Size =======*/
+.size-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+.size-chip:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+  color: #ffca2c;
+}
+.size-chip.active {
+  background: #ffca2c;
+  color: #fff;
+  border-color: #ffca2c;
+}
+/* ==================Categorie =========== */
+
+.chip{
+  /*background-color: #ffffff !important;
+  */display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius:10px !important;
+  background: #fff !important;
+  font-weight: 300 !important;
+  cursor: pointer !important;
+  transition: 0.15s ease !important;
+  
+}
+.chip:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+  color: #2ca0ff;
+}
+.chip.active {
+  background: #ffca2c !important;
+  color: #fff;
+  border-color: #ffca2c !important;
+}
+/* ===================  Inpute =================*/
+.filters-card input[type="number"]{
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: .4rem .6rem;
+  box-shadow: none;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+/* hover léger */
+.filters-card input[type="number"]:hover{
+  border-color: #f8c008;
+}
+
+/* focus jaune (au lieu du bleu) */
+.filters-card input[type="number"]:focus{
+  border-color: #ffca2c !important;
+  box-shadow: 0 0 0 .25rem rgba(255,202,44,.25);
+}
+
+/* Optionnel : retirer les flèches des number inputs */
+/* .filters-card input[type=number]::-webkit-inner-spin-button,
+.filters-card input[type=number]::-webkit-outer-spin-button{
+  -webkit-appearance: none;
+  margin: 0;
+} */
+.top-search input[type="text"]:focus{
+   border-color: #ffca2c !important;
+  box-shadow: 0 0 0 .25rem rgba(255,202,44,.25);
+}
+.top-search input[type="text"]:hover{
+   border-color: #ffca2c !important;
+  box-shadow: 0 0 0 .25rem rgba(255,202,44,.25);
+}
+.top-search button{
+
+margin-top:10px ;
+margin-bottom: 10px;
+margin-left: 10px;
+
+}
