@@ -187,94 +187,12 @@
 .user-badge i {
   font-size: 1.1rem;
 }
-/* ==== */
-.carousel-control-prev-icon,
-.carousel-control-next-icon {
-  filter: brightness(0); /* rend l’icône noire */
-}
-
-.color-dot {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: inline-block;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.color-dot:hover {
-  transform: scale(1.1);
-  opacity: 0.8;
-}
-
-.color-dot.active {
-  outline: 2px solid #ffca2c;
-  transform: scale(1.2);
-}
-
-.size-box {
-  padding: 6px 12px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-.size-box:hover {
-  background-color: #f0f0f0;
-}
-
-.size-box.active {
-  background-color: #ffca2c;
-  color: #fff;
-  border-color: #ffca2c;
-}
-
-.heart-icon {
-  color: #ccc; /* gris par défaut */
-  transition: color 0.3s ease;
-}
-
-.heart-icon:hover {
-  color: red; /* devient rouge au hover */
-}
-
-.cart-icon {
-  transition: color 0.3s ease;
-}
-
-.cart-icon:hover {
-  color: #fd740c; /* devient orange au hover */
-}
-
-.user-comment {
-  font-size: 14px;
-}
-
-.date-comment {
-  color: #ccc;
-  font-size: 14px;
-}
-/* Voir dettailles masquer rechercher  */
-.rounded-pill:hover{
-  background: #ffca2c !important;
-  color: #fff;
-  border-color: #ffca2c !important;
-
-}
-.rounded-pill.active{
-  background: #ffca2c !important;
-  color: #fff;
-  border-color: #ffca2c !important;
-
-}
 
 /*===========================================================================================*/
 
 /* ==== Carte filtres ==== */
 .filters-card {
-  border: 1px solid #eeee;
+  border: 1px solid #eee;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
@@ -298,7 +216,7 @@
   padding: 0 14px;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
-  background: #ffff;
+  background: #fff;
   font-size: 0.9rem;
   color: #111;
   cursor: pointer;
