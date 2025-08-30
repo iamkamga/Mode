@@ -192,7 +192,7 @@
 
 /* ==== Carte filtres ==== */
 .filters-card {
-  border: 1px solid #eee;
+  border: 1px solid #eeee;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
@@ -216,7 +216,7 @@
   padding: 0 14px;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
-  background: #fff;
+  background: #ffff;
   font-size: 0.9rem;
   color: #111;
   cursor: pointer;
