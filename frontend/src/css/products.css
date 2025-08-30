@@ -47,6 +47,7 @@
 .search-box input:focus {
   outline: none;
   box-shadow: none;
+  
 }
 
 /* --- cartes produits --- */
@@ -131,6 +132,7 @@
   border-radius: 10px;
   background: #fff;
   margin-top: 10px;
+  padding: 25px;
   width: 360px;
 }
 
@@ -185,72 +187,231 @@
 .user-badge i {
   font-size: 1.1rem;
 }
+/*===========================================================================================*/
 
-.carousel-control-prev-icon,
-.carousel-control-next-icon {
-  filter: brightness(0); /* rend l’icône noire */
+/* ==== Carte filtres ==== */
+.filters-card {
+  border: 1px solid #eee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
 }
 
-.color-dot {
-  width: 24px;
-  height: 24px;
+/* Titres de section */
+.filter-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: #6c757d;
+  font-weight: 700;
+}
+
+/* ==== Chips génériques (catégories & tailles) ==== */
+
+.size-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.9rem;
+  color: #111;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+}
+
+
+/* ==== Segmented (genre) ==== */
+.segmented {
+  display: inline-flex;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+}
+.segmented .seg-btn {
+  padding: 8px 14px;
+  font-weight: 600;
+  color: #111;
+  border: none;
+  background: transparent;
+}
+.segmented .seg-btn.active {
+  background: #ffca2c;
+  color: #fff;
+}
+.segmented .seg-btn:hover {
+  
+  color: #2ca0ff;
+}
+
+/* ==== Couleurs ==== */
+.color-swatch {
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   display: inline-block;
   cursor: pointer;
-  transition: transform 0.2s ease;
+  position: relative;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08) inset;
+}
+.color-swatch.active {
+  outline: 2px solid #ffca2c;
+  outline-offset: 2px;
 }
 
-.color-dot:hover {
-  transform: scale(1.1);
-  opacity: 0.8;
+/* ==== Double slider prix ==== */
+.range {
+  position: relative;
+  height: 38px;
+}
+.range-track {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 17px;
+  height: 6px;
+  background: #e9ecef;
+  border-radius: 6px;
+}
+.range-track .fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #ffca2c;
+  border-radius: 6px;
+}
+.range input[type="range"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 100%;
+  pointer-events: none; /* on utilise juste les thumbs */
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+.range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffca2c;
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 1px #ffffff;
+}
+.range input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #111;
+  border: 2px solid #fff;
 }
 
-.color-dot.active {
-  outline: 2px solid #000;
-  transform: scale(1.2);
+/* mini aides */
+.help-muted {
+  color: #9aa0a6;
+  font-size: 0.85rem;
 }
 
-.size-box {
-  padding: 6px 12px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+/* =================== Size =======*/
+.size-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  font-weight: 600;
   cursor: pointer;
-  font-weight: 500;
-  transition: all 0.2s ease;
+  transition: 0.15s ease;
 }
-
-.size-box:hover {
-  background-color: #f0f0f0;
+.size-chip:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+  color: #ffca2c;
 }
-
-.size-box.active {
-  background-color: #000;
+.size-chip.active {
+  background: #ffca2c;
   color: #fff;
-  border-color: #000;
+  border-color: #ffca2c;
+}
+/* ==================Categorie =========== */
+
+.chip{
+  /*background-color: #ffffff !important;
+  */display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius:10px !important;
+  background: #fff !important;
+  font-weight: 300 !important;
+  cursor: pointer !important;
+  transition: 0.15s ease !important;
+  
+}
+.chip:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+  color: #2ca0ff;
+}
+.chip.active {
+  background: #ffca2c !important;
+  color: #fff;
+  border-color: #ffca2c !important;
+}
+/* ===================  Inpute =================*/
+.filters-card input[type="number"]{
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: .4rem .6rem;
+  box-shadow: none;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
 }
 
-.heart-icon {
-  color: #ccc; /* gris par défaut */
-  transition: color 0.3s ease;
+/* hover léger */
+.filters-card input[type="number"]:hover{
+  border-color: #f8c008;
 }
 
-.heart-icon:hover {
-  color: red; /* devient rouge au hover */
+/* focus jaune (au lieu du bleu) */
+.filters-card input[type="number"]:focus{
+  border-color: #ffca2c !important;
+  box-shadow: 0 0 0 .25rem rgba(255,202,44,.25);
 }
 
-.cart-icon {
-  transition: color 0.3s ease;
+/* Optionnel : retirer les flèches des number inputs */
+/* .filters-card input[type=number]::-webkit-inner-spin-button,
+.filters-card input[type=number]::-webkit-outer-spin-button{
+  -webkit-appearance: none;
+  margin: 0;
+} */
+.top-search input[type="text"]:focus{
+   border-color: #ffca2c !important;
+  box-shadow: 0 0 0 .25rem rgba(255,202,44,.25);
+}
+.top-search input[type="text"]:hover{
+   border-color: #ffca2c !important;
+  box-shadow: 0 0 0 .25rem rgba(255,202,44,.25);
+}
+.top-search button{
+
+margin-top:10px ;
+margin-bottom: 10px;
+margin-left: 10px;
+
 }
 
-.cart-icon:hover {
-  color: #fd740c; /* devient orange au hover */
-}
-
-.user-comment {
-  font-size: 14px;
-}
-
-.date-comment {
-  color: #ccc;
-  font-size: 14px;
 }
