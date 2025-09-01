@@ -8,6 +8,7 @@ import AddProduct from "./AddProduct";
 import { Route, Routes } from "react-router-dom";
 import Contact from "./Contact";
 import AdminMessages from "./jsx/AdminMessages";
+import Wishlist from "./jsx/Wishlist";
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
       <Route path="/admin/products/add" element={<AddProduct />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/admin/messages" element={<AdminMessages />} />
+      <Route path="/wishlist" element={<Wishlist />} />
     </Routes>
   );
 }
