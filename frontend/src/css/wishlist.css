@@ -1,0 +1,11 @@
+.wishlist-banner {
+  background-image: url("../../public/images/wishlist-banner.png");
+  background-size: contain;
+  height: 250px;
+  background-position: center;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+}
