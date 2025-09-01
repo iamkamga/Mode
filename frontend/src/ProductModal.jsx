@@ -48,6 +48,7 @@ function ProductModal({ show, handleClose, product }) {
         <p>
           <strong>{product.price}$</strong>
         </p>
+        {/* Couleur */}
         <div className="mb-4">
           <div className="filter-label">COULEUR</div>
           <div className="mt-2 d-flex align-items-center gap-3">
@@ -65,7 +66,7 @@ function ProductModal({ show, handleClose, product }) {
         <div className="mb-4">
           <div className="filter-label">TAILLE</div>
           <div className="sizes mt-2 d-flex gap-2 flex-wrap">
-            {["XS", "S", "M", "L", "XL", "2X"].map((s) => (
+            {["XS", "S", "M", "L", "XL", "2XL"].map((s) => (
               <span
                 key={s}
                 className={`size-box ${selectedSize === s ? "active" : ""}`}
@@ -76,6 +77,7 @@ function ProductModal({ show, handleClose, product }) {
             ))}
           </div>
         </div>
+        {/* Description */}
         <p>{product.description}</p>
         <div className="d-flex">
           <a href="#" className="nav-link text-dark">
@@ -85,6 +87,7 @@ function ProductModal({ show, handleClose, product }) {
             <i className="bi bi-heart-fill ms-3 heart-icon"></i>
           </a>
         </div>
+        {/* Avis des clients  */}
         <h5 className="mt-3">Avis des clients</h5>
         <div className="mb-3">
           <h7 className="me-2">4.0</h7>
