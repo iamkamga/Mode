@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import "../css/style.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "../css/wishlist.css";
@@ -10,11 +10,14 @@ import { useProductsGrid } from "../hooks/useProductsGrid.js";
 import { products } from "../data/productsData";
 import Header from "../Header.js";
 import Footer from "../Footer.js";
+import ProductWishlistContext from "../contexts/ProductWishlistContext.jsx";
 
 export default function Wishlist() {
   const [showGrid, setShowGrid] = useState(false);
   const { prenom } = useUserName();
   const { show, handleClose, selectedProduct } = useProductsGrid(products);
+  const productWishlistContext = useContext(ProductWishlistContext);
+  // Tous les produits favoris se retrouventr dans productWishlistContext.data
 
   function onHandleAddWishlist() {
     console.log("cliqué");

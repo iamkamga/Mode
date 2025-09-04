@@ -1,14 +1,21 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { Modal, Carousel } from "react-bootstrap";
 import "../css/products.css";
+import ProductWishlistContext from "../contexts/ProductWishlistContext";
 
 export function ProductModal({
   show,
   handleClose,
   product,
-  onHandleAddWishlist,
+  // onHandleAddWishlist,
 }) {
   const [selectedColor, setSelectedColor] = useState(null);
+  const productWishlistContext = useContext(ProductWishlistContext);
+
+  const handleClickSaved = (item) => {
+    console.log("Ajouté à la wishlist:", item, productWishlistContext.data);
+    productWishlistContext.setData(item);
+  };
 
   const colors = [
     { name: "primary", class: "bg-primary" },
@@ -88,7 +95,7 @@ export function ProductModal({
           <a href="#" className="nav-link text-dark">
             <i className="bi bi-cart2 cart-icon"></i>
           </a>
-          <button type="button" onClick={onHandleAddWishlist}>
+          <button type="button" onClick={() => handleClickSaved(product)}>
             <i className="bi bi-heart-fill ms-3 heart-icon"></i>{" "}
             {/*icone coeur*/}
           </button>
