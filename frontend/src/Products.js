@@ -6,8 +6,8 @@ import "./css/style.css";
 import "./css/products.css";
 import ProductModal from "./jsx/ProductModal";
 import { products } from "./data/productsData";
-import Header from "./Header.js";
-import Footer from "./Footer.js";
+import Header from "./Layouts/Header.js";
+import Footer from "./Layouts/Footer.js";
 
 export default function Products() {
   // Recherche

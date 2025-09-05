@@ -1,10 +1,12 @@
-import { useProductsGrid } from "../hooks/useProductsGrid";
-import { products } from "../data/productsData";
+import { useProductsGrid } from "../hooks/useProductsGrid.js";
+import { products } from "../data/productsData.js";
 import { ProductModal } from "./ProductModal.jsx";
+import ProductWishlistContext from "../contexts/ProductWishlistContext.jsx";
+import { useContext } from "react";
 
 export default function ProductsGrid() {
+  const { data, setData } = useContext(ProductWishlistContext);
   const {
-    currentItems,
     toggleSizes,
     openSizesId,
     pickedSize,
@@ -19,10 +21,10 @@ export default function ProductsGrid() {
     /* Grille produits */
   }
   return (
-    <section className="col-12 col-lg-9">
+    <section className="col-12 col-lg-12 px-4">
       <div className="row g-4">
-        {currentItems.map((p) => (
-          <div key={p.id} className="col-12 col-md-6 col-xl-4">
+        {data.map((p) => (
+          <div key={p.id} className="col-12 col-md-6 col-xl-3">
             <article className="product-card h-100">
               <div className="img-wrap">
                 <img src={p.img} alt={p.title} />

@@ -3,12 +3,7 @@ import { Modal, Carousel } from "react-bootstrap";
 import "../css/products.css";
 import ProductWishlistContext from "../contexts/ProductWishlistContext";
 
-export function ProductModal({
-  show,
-  handleClose,
-  product,
-  // onHandleAddWishlist,
-}) {
+export function ProductModal({ show, handleClose, product }) {
   const [selectedColor, setSelectedColor] = useState(null);
   const productWishlistContext = useContext(ProductWishlistContext);
 

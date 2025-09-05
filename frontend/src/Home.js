@@ -1,8 +1,8 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "./css/style.css";
-import Header from "./Header.js";
-import Footer from "./Footer.js";
+import Header from "./Layouts/Header.js";
+import Footer from "./Layouts/Footer.js";
 
 function Home() {
   return (
