@@ -3,8 +3,8 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import "./css/contact-split.css"; // <-- nouveau CSS
 // import "../css/contact.css"; // <-- ancien CSS, à supprimer si non utilisé
-import Header from "./Header.js";
-import Footer from "./Footer.js";
+import Header from "./Layouts/Header.js";
+import Footer from "./Layouts/Footer.js";
 
 export default function Contact() {
   // --- formulaire
