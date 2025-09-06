@@ -9,6 +9,8 @@ import { Route, Routes } from "react-router-dom";
 import Contact from "./Contact";
 import AdminMessages from "./jsx/AdminMessages";
 import Wishlist from "./jsx/Wishlist";
+import AdminDashboard from "./AdminDashboard";
+import EditProduct from "./EditProduct";
 
 function App() {
   return (
@@ -23,6 +25,8 @@ function App() {
       <Route path="/contact" element={<Contact />} />
       <Route path="/admin/messages" element={<AdminMessages />} />
       <Route path="/wishlist" element={<Wishlist />} />
+      <Route path="/admin/dashboard" element={<AdminDashboard />} />
+      <Route path="/admin/products/:id/edit" element={<EditProduct />} />
     </Routes>
   );
 }

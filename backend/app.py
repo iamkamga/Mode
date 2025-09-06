@@ -12,6 +12,7 @@ from models import db, User, Product, ContactMessage
 import bcrypt
 from werkzeug.utils import secure_filename
 from email.message import EmailMessage
+from sqlalchemy import func
 # --------------------------
 # App & configuration
 # --------------------------
@@ -275,8 +276,91 @@ def post_contact():
 # ------------- ROUTE: LISTER LES PRODUITS -------------
 @app.route("/admin/products", methods=["GET"])
 def list_products():
-    products = Product.query.order_by(Product.created_at.desc()).all()
-    return jsonify([p.to_dict() for p in products]), 200
+    """
+    Compatibilité :
+    - SANS paramètres -> renvoie un TABLEAU simple.
+    - AVEC search/category/gender/active/promo/page/limit -> renvoie un OBJET :
+      { items, page, pages, total, limit }.
+    """
+
+    # --- lire les paramètres (vides par défaut) ---
+    search   = (request.args.get("search") or "").strip()
+    category = (request.args.get("category") or "").strip()
+    gender   = (request.args.get("gender") or "").strip()
+    active   = request.args.get("active")  # "true" | "false" | ""
+    promo    = request.args.get("promo")   # "true" | "false" | ""
+    page     = request.args.get("page")
+    limit    = request.args.get("limit")
+
+    # détecte si on est en "mode filtré/paginé"
+    has_filters = any([
+        search, category, gender,
+        (active is not None and active != ""),
+        (promo  is not None and promo  != ""),
+        page, limit
+    ])
+
+    # Si aucun filtre/pagination -> COMPORTEMENT HISTORIQUE (tableau simple)
+    if not has_filters:
+        products = Product.query.order_by(Product.created_at.desc()).all()
+        return jsonify([p.to_dict() for p in products]), 200
+
+    # --- sinon, on applique filtres + pagination et on renvoie un objet ---
+    def parse_bool(val):
+        if val is None or val == "":
+            return None
+        return str(val).lower() in ("true", "1", "on", "yes")
+
+    try:
+        page  = int(page) if page is not None else 1
+    except ValueError:
+        page  = 1
+    try:
+        limit = int(limit) if limit is not None else 10
+    except ValueError:
+        limit = 10
+    if page <= 0: page = 1
+    if limit <= 0: limit = 10
+
+    q = Product.query
+
+    if search:
+        like = f"%{search}%"
+        q = q.filter(
+            db.or_(
+                Product.name.ilike(like),
+                Product.category.ilike(like),
+                Product.color.ilike(like),
+                Product.description.ilike(like),
+            )
+        )
+    if category:
+        q = q.filter(Product.category == category)
+    if gender:
+        q = q.filter(Product.gender == gender)
+
+    b_active = parse_bool(active)
+    if b_active is not None:
+        q = q.filter(Product.active == b_active)
+
+    b_promo = parse_bool(promo)
+    if b_promo is not None:
+        q = q.filter(Product.promo == b_promo)
+
+    q = q.order_by(Product.created_at.desc())
+
+    total = q.count()
+    items = q.offset((page - 1) * limit).limit(limit).all()
+    pages = (total + limit - 1) // limit
+
+    return jsonify({
+        "items": [p.to_dict() for p in items],
+        "page": page,
+        "pages": pages,
+        "total": total,
+        "limit": limit,
+    }), 200
+
 
 
 # --------------------------Admine routes--------------------------
@@ -346,6 +430,109 @@ def reply_contact_message(msg_id: int):
     db.session.commit()
 
     return jsonify({"ok": True, "message": "Email envoyé.", "item": msg.to_dict()}), 200
+
+# --- GET / PUT / DELETE d’un produit ---
+@app.route("/admin/products/<int:pid>", methods=["GET", "PUT", "DELETE"])
+def product_resource(pid):
+    from decimal import Decimal
+
+    # Récupération du produit
+    p = Product.query.get(pid)
+    if not p:
+        return jsonify({"error": "Produit introuvable"}), 404
+
+    # -------- GET : identique à ta version ----------
+    if request.method == "GET":
+        return jsonify(p.to_dict()), 200
+
+    # -------- PUT : logique identique à ta version ----------
+    if request.method == "PUT":
+        try:
+            form = request.form
+
+            # helpers internes (inchangés)
+            def to_decimal(v):
+                return Decimal(str(v)) if v not in (None, "",) else None
+
+            def to_bool(v, default=False):
+                return str(v if v is not None else default).lower() in ("true", "1", "on", "yes")
+
+            # champs texte/numériques
+            p.name        = (form.get("name") or "").strip()
+            p.description = form.get("description") or None
+            p.price       = to_decimal(form.get("price"))
+            p.cost        = to_decimal(form.get("cost"))
+            p.stock       = int(form.get("stock") or 0)
+            p.size        = form.get("size") or p.size
+            p.color       = form.get("color") or None
+            p.category    = form.get("category") or p.category
+            p.gender      = form.get("gender") or p.gender
+            p.promo       = to_bool(form.get("promo"),  default=p.promo)
+            p.active      = to_bool(form.get("active"), default=p.active)
+
+            # fichier image (optionnel)
+            file = request.files.get("image")
+            if file and allowed_file(file.filename):
+                fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(file.filename)
+                file.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
+                p.image_url = url_for("uploads", filename=fname, _external=True)
+
+            db.session.commit()
+            return jsonify({"product": p.to_dict()}), 200
+
+        except Exception as e:
+            db.session.rollback()
+            print("ERR update_product:", e)
+            return jsonify({"error": "Erreur serveur"}), 500
+
+    # -------- DELETE : nouveau ----------
+    if request.method == "DELETE":
+        try:
+            db.session.delete(p)
+            db.session.commit()
+            # 200 avec message (ou 204 sans contenu si tu préfères)
+            return jsonify({"message": "deleted"}), 200
+        except Exception as e:
+            db.session.rollback()
+            print("ERR delete_product:", e)
+            return jsonify({"error": "Erreur serveur"}), 500
+        
+
+@app.route("/admin/stats", methods=["GET"])
+def admin_stats():
+    # nombre d'articles (lignes) avec stock > 0
+    in_stock = db.session.query(func.count(Product.id))\
+        .filter(Product.stock > 0).scalar()
+
+    # nombre d'articles avec stock <= 5 (incluant 0)
+    low_stock = db.session.query(func.count(Product.id))\
+        .filter(Product.stock <= 5).scalar()
+
+    # nombre d'articles actifs
+    active_products = db.session.query(func.count(Product.id))\
+        .filter(Product.active.is_(True)).scalar()
+
+    # nombre d'articles en promotion
+    promo_products = db.session.query(func.count(Product.id))\
+        .filter(Product.promo.is_(True)).scalar()
+
+    # optionnel : somme des unités en stock
+    total_units = db.session.query(func.coalesce(func.sum(Product.stock), 0)).scalar()
+
+    # optionnel : total d'articles (toutes lignes)
+    total_products = db.session.query(func.count(Product.id)).scalar()
+
+    return jsonify({
+        "in_stock": in_stock,                 # cartes "Produits en stock"
+        "low_stock": low_stock,               # "Ruptures (≤5)"
+        "active_products": active_products,   # "Actifs"
+        "promo_products": promo_products,     # "Promotions"
+        "total_units": int(total_units),      # si tu veux l’afficher quelque part
+        "total_products": total_products      # utile si besoin
+    }), 200
+
+
+
 
 if __name__ == "__main__":
     with app.app_context():

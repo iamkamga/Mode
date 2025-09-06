@@ -1,5 +1,7 @@
 // src/AddProduct.js
 import React, { useRef, useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
 
 /**
  * Page: Ajouter un produit
@@ -28,6 +30,7 @@ export default function AddProduct() {
   const [errors, setErrors] = useState({});
   const [preview, setPreview] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   // Libère l’URL d’aperçu quand elle change / démontage
   useEffect(() => {
@@ -127,13 +130,15 @@ export default function AddProduct() {
       }
 
       await res.json();
-      alert("Produit créé !");
+      alert("Produit ajouté avec succès !");
       // reset ou redirection selon besoin
       // resetForm();
       // window.location.href = "/products";
+      navigate("/admin/dashboard");
+
     } catch (err) {
       console.error(err);
-      alert(`Échec création: ${err.message}`);
+      alert(`Impossible d’ajouter le produit: ${err.message}`);
     } finally {
       setSubmitting(false);
     }
@@ -169,7 +174,7 @@ export default function AddProduct() {
           <nav aria-label="breadcrumb">
             <ol className="breadcrumb mb-0">
               <li className="breadcrumb-item">
-                <a href="/dashboard">Tableau de bord</a>
+                <a href="/admin/dashboard">Tableau de bord</a>
               </li>
               <li className="breadcrumb-item">
                 <a href="/products">Nos articles</a>

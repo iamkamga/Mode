@@ -384,7 +384,7 @@ export default function EditProduct() {
             </div>
 
             <div className="d-flex gap-2 mt-4">
-              <Link to="/products" className="btn btn-outline-secondary">Annuler</Link>
+              <Link to="/admin/dashboard" className="btn btn-outline-secondary">Annuler</Link>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? "Enregistrement…" : "Confirmer la modification"}
               </button>

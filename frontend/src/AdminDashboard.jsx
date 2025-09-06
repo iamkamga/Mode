@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 
+
 const API = process.env.REACT_APP_API_URL;
 
 /* ---------------------- Cartes KPI ---------------------- */
@@ -283,8 +284,8 @@ export default function AdminDashboard() {
       {/* En-tête */}
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h3 className="mb-0">Tableau de bord</h3>
-        <a href="/admin/products/add" className="btn btn-primary">
-          Ajouter un produit
+        <a href="/admin/messages" className="btn btn-primary">
+          Afficher les messages
         </a>
       </div>
 
