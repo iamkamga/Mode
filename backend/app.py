@@ -13,10 +13,21 @@ import bcrypt
 from werkzeug.utils import secure_filename
 from email.message import EmailMessage
 from sqlalchemy import func
+from datetime import timedelta
+from functools import wraps
+
+from dotenv import load_dotenv
+load_dotenv()
+
+ADMIN_EMAIL = (os.getenv("ADMIN_EMAIL") or "").lower()
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD") or ""
+
 # --------------------------
 # App & configuration
 # --------------------------
 app = Flask(__name__)
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # ou "None" si cross-site strict
+app.config["SESSION_COOKIE_SECURE"] = False    # True en prod HTTPS
 app.config['SQLALCHEMY_DATABASE_URI'] = SQLALCHEMY_DATABASE_URI
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = SQLALCHEMY_TRACK_MODIFICATIONS
 app.secret_key = SECRET_KEY
@@ -26,6 +37,33 @@ CORS(app, supports_credentials=True)
 ALLOWED_SUBJECTS = {"Information", "Réclamation","Aide","Autre"}
 VALID_STATUSES = {"nouveau", "lu", "traite"}
 ADMIN_KEY = os.getenv("ADMIN_KEY", "dev-admin")
+
+# Session (1h d'inactivité)
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=1)
+
+# Admins autorisés (si tu n'as pas encore de "role" dans la table users)
+ADMIN_EMAILS = set(os.getenv("ADMIN_EMAILS", "").lower().split(",")) if os.getenv("ADMIN_EMAILS") else set()
+# ex .env: ADMIN_EMAILS=admin@exemple.com,superadmin@exemple.com
+
+# ----------Decorateur pour proteger la route admin----------------
+
+def admin_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        role = session.get("role")
+        email = (session.get("email") or "").lower()
+
+        # 1) Si la session dit "admin", OK
+        if role == "admin":
+            return fn(*args, **kwargs)
+
+        # 2) Fallback : si email est dans la whitelist ADMIN_EMAILS
+        if ADMIN_EMAILS and email in ADMIN_EMAILS:
+            return fn(*args, **kwargs)
+
+        return jsonify({"error": "Accès admin requis"}), 403
+    return wrapper
+
 
 
 # --------------------------
@@ -120,12 +158,31 @@ def home():
 
 @app.route("/login", methods=["POST"])
 def login():
-    data = request.json
-    email = data.get("email")
-    password = data.get("mot_de_passe")
+    data = request.json or {}
+    email = (data.get("email") or "").lower().strip()
+    password = data.get("mot_de_passe") or ""
 
     if not email or not password:
         return jsonify({"error": "Champs manquants"}), 400
+    # DEBUG temporaire
+    print("DBG email_in:", repr(email), "ADMIN_EMAIL:", repr(ADMIN_EMAIL))
+    print("DBG pass_in:", repr(password), "ADMIN_PASSWORD:", repr(ADMIN_PASSWORD))
+     # --- Admin via .env
+    if ADMIN_EMAIL and email == ADMIN_EMAIL and password == ADMIN_PASSWORD:
+        session.clear()
+        session.permanent = True 
+        session["user_id"] = "admin"
+        session["email"] = email
+        session["role"] = "admin"
+        session["prenom"] = "Admin"
+
+        return jsonify({
+        "message": "Connexion admin réussie",
+        "prenom": session["prenom"],
+        "role": "admin"
+        }), 200
+        
+    
 
     user = User.query.filter_by(email=email).first()
     if user:
@@ -135,13 +192,25 @@ def login():
         print("Résultat checkpw :", is_valid)
         
         if is_valid:
+            session.clear()
+            session.permanent = True  # => durée PERMANENT_SESSION_LIFETIME (1h)
             session["user_id"] = user.id
             session["prenom"] = user.prenom
-            return jsonify({"message": "Connexion réussie", "prenom": user.prenom}), 200
+            session["email"] = user.email
+            # Si tu as un champ user.role dans la DB, utilise-le :
+            role = getattr(user, "role", None)
+            if role:
+                session["role"] = role
+            else:
+            # fallback: si l'email est dans ADMIN_EMAILS => admin, sinon "user"
+                session["role"] = "admin" if user.email.lower() in ADMIN_EMAILS else "user"
+
+            return jsonify({"message": "Connexion réussie", "prenom": user.prenom, "role": session["role"]}), 200
         else:
             return jsonify({"error": "Email ou mot de passe erroné."}), 401
     else:
         return jsonify({"error": "Email ou mot de passe erroné."}), 401
+    
 
 
 @app.route("/logout", methods=["POST"])
@@ -179,6 +248,7 @@ def uploads(filename):
 
 # ------------- ROUTE: CRÉER UN PRODUIT -------------
 @app.route("/admin/products", methods=["POST"])
+@admin_required
 def create_product():
     try:
         form = request.form
@@ -275,6 +345,7 @@ def post_contact():
 #     return jsonify([m.to_dict() for m in msgs])
 # ------------- ROUTE: LISTER LES PRODUITS -------------
 @app.route("/admin/products", methods=["GET"])
+@admin_required
 def list_products():
     """
     Compatibilité :
@@ -385,6 +456,7 @@ def list_contact_messages():
     return jsonify([m.to_dict() for m in msgs])
 
 @app.patch("/api/admin/contact-messages/<int:msg_id>")
+@admin_required
 def update_contact_status(msg_id: int):
     need = _require_admin()
     if need: return need
@@ -403,6 +475,7 @@ def update_contact_status(msg_id: int):
     return jsonify(msg.to_dict())
 
 @app.post("/api/admin/contact-messages/<int:msg_id>/reply")
+@admin_required
 def reply_contact_message(msg_id: int):
     """
     MODE MAILTO : pas d'envoi côté serveur.
@@ -433,6 +506,7 @@ def reply_contact_message(msg_id: int):
 
 # --- GET / PUT / DELETE d’un produit ---
 @app.route("/admin/products/<int:pid>", methods=["GET", "PUT", "DELETE"])
+@admin_required
 def product_resource(pid):
     from decimal import Decimal
 
@@ -499,6 +573,7 @@ def product_resource(pid):
         
 
 @app.route("/admin/stats", methods=["GET"])
+@admin_required
 def admin_stats():
     # nombre d'articles (lignes) avec stock > 0
     in_stock = db.session.query(func.count(Product.id))\
@@ -530,6 +605,23 @@ def admin_stats():
         "total_units": int(total_units),      # si tu veux l’afficher quelque part
         "total_products": total_products      # utile si besoin
     }), 200
+
+
+
+#-----------------------Route d’auto-vérification de session--------------------
+
+@app.get("/auth/me")
+def auth_me():
+    if session.get("user_id"):
+        return jsonify({
+            "ok": True,
+            "user_id": session["user_id"],
+            "prenom": session.get("prenom"),
+            "email": session.get("email"),
+            "role": session.get("role", "user"),
+        })
+    return jsonify({"ok": False}), 200
+
 
 
 

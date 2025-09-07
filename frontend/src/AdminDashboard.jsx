@@ -1,8 +1,12 @@
-
 import React, { useEffect, useState, useCallback } from "react";
-
+import AdminHeader from "./components/AdminHeader";
 
 const API = process.env.REACT_APP_API_URL;
+
+async function logout() {
+  await fetch(`${API}/logout`, { method: "POST", credentials: "include" });
+  window.location.href = "/admin/login";
+}
 
 /* ---------------------- Cartes KPI ---------------------- */
 function StatCard({ title, value, subtitle }) {
@@ -216,6 +220,18 @@ export default function AdminDashboard() {
   const [list, setList] = useState({ items: [], page: 1, pages: 1, total: 0 });
   const [loading, setLoading] = useState(false);
 
+  // ------ NEW: prénom pour le header ------
+  const [prenom, setPrenom] = useState("Admin");
+  useEffect(() => {
+    fetch(`${API}/auth/me`, { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.ok && d.role === "admin" && d.prenom) setPrenom(d.prenom);
+      })
+      .catch(() => {});
+  }, []);
+  // ---------------------------------------
+
   // Charge les stats (réutilisable après suppression)
   const loadStats = useCallback(() => {
     fetch(`${API}/admin/stats`, { credentials: "include" })
@@ -280,32 +296,37 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="container py-4">
-      {/* En-tête */}
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h3 className="mb-0">Tableau de bord</h3>
-        <a href="/admin/messages" className="btn btn-primary">
-          Afficher les messages
-        </a>
-      </div>
+    <>
+      {/* NEW: Header admin avec bouton orange */}
+      <AdminHeader prenom={prenom} onLogout={logout} />
 
-      {/* Cartes KPI */}
-      <div className="row">
-        <StatCard title="Produits en stock" value={stats?.total_products ?? "—"} />
-        <StatCard title="Ruptures (≤5)" value={stats?.low_stock ?? "—"} />
-        <StatCard title="Actifs" value={stats?.active_products ?? "—"} />
-        <StatCard title="Promotions" value={stats?.promo_products ?? "—"} />
-      </div>
+      <div className="container py-4">
+        {/* En-tête */}
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <h3 className="mb-0">Tableau de bord</h3>
+          <a href="/admin/messages" className="btn btn-primary">
+            Afficher les messages
+          </a>
+        </div>
 
-      {/* Tableau */}
-      <ProductsTable
-        query={query}
-        setQuery={setQuery}
-        data={list}
-        loading={loading}
-        onPage={(p) => setQuery((q) => ({ ...q, page: p }))}
-        onDelete={handleDelete}
-      />
-    </div>
+        {/* Cartes KPI */}
+        <div className="row">
+          <StatCard title="Produits en stock" value={stats?.total_products ?? "—"} />
+          <StatCard title="Ruptures (≤5)" value={stats?.low_stock ?? "—"} />
+          <StatCard title="Actifs" value={stats?.active_products ?? "—"} />
+          <StatCard title="Promotions" value={stats?.promo_products ?? "—"} />
+        </div>
+
+        {/* Tableau */}
+        <ProductsTable
+          query={query}
+          setQuery={setQuery}
+          data={list}
+          loading={loading}
+          onPage={(p) => setQuery((q) => ({ ...q, page: p }))}
+          onDelete={handleDelete}
+        />
+      </div>
+    </>
   );
 }

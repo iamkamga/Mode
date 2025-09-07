@@ -12,6 +12,9 @@ import Wishlist from "./jsx/Wishlist";
 import AdminDashboard from "./AdminDashboard";
 import EditProduct from "./EditProduct";
 
+import AdminLogin from "./AdminLogin";
+import ProtectedRoute from "./ProtectedRoute";
+
 function App() {
   return (
     <Routes>
@@ -21,12 +24,37 @@ function App() {
       <Route path="/home" element={<Home />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/products" element={<Products />} />
-      <Route path="/admin/products/add" element={<AddProduct />} />
+      {/* CRUD protégé */}
+        <Route
+          path="/admin/products/add"
+          element={
+            <ProtectedRoute>
+              <AddProduct />
+            </ProtectedRoute>
+          }
+          />
       <Route path="/contact" element={<Contact />} />
       <Route path="/admin/messages" element={<AdminMessages />} />
       <Route path="/wishlist" element={<Wishlist />} />
-      <Route path="/admin/dashboard" element={<AdminDashboard />} />
-      <Route path="/admin/products/:id/edit" element={<EditProduct />} />
+      {/* Dashboard protégé */}
+        <Route
+          path="/admin/dashboard"
+          element={
+            <ProtectedRoute>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+          {/* Edit product protégé */}
+        <Route
+          path="/admin/products/:id/edit"
+          element={
+            <ProtectedRoute>
+              <EditProduct />
+            </ProtectedRoute>
+          }
+        />
+      <Route path="/admin/login" element={<AdminLogin />} />
     </Routes>
   );
 }
