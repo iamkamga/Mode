@@ -2,12 +2,26 @@ import React, { useState, useEffect, useContext } from "react";
 import { Modal, Carousel } from "react-bootstrap";
 import "../css/products.css";
 import ProductWishlistContext from "../contexts/ProductWishlistContext";
+import { useUserName } from "../hooks/useUserName.js";
 
 export function ProductModal({ show, handleClose, product }) {
   const [selectedColor, setSelectedColor] = useState(null);
   const productWishlistContext = useContext(ProductWishlistContext);
+  const { prenom } = useUserName();
+  const wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+  const isInWishlist =
+    product && wishlist.some((item) => item.id === product.id);
 
+  {
+    /* Fonction liée au bouton pour ajouter ou retirer un produit de la wishlist */
+  }
   const handleClickSaved = (item) => {
+    if (prenom == null) {
+      alert(
+        "Vous devez être connecté pour ajouter cet article à votre wishlist!"
+      );
+      return;
+    }
     console.log("Ajouté à la wishlist:", item, productWishlistContext.data);
     productWishlistContext.setData(item);
   };
@@ -90,9 +104,16 @@ export function ProductModal({ show, handleClose, product }) {
           <a href="#" className="nav-link text-dark">
             <i className="bi bi-cart2 cart-icon"></i>
           </a>
-          <button type="button" onClick={() => handleClickSaved(product)}>
-            <i className="bi bi-heart-fill ms-3 heart-icon"></i>{" "}
-            {/*icone coeur*/}
+          <button
+            type="button"
+            className="btn-heart"
+            onClick={() => handleClickSaved(product)}
+          >
+            <i
+              className={`bi bi-heart-fill ms-3 heart-icon ${
+                isInWishlist && prenom != null ? "active" : ""
+              }`}
+            ></i>
           </button>
         </div>
         {/* Avis des clients  */}
