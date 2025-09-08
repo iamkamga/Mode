@@ -1,9 +1,30 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { Modal, Carousel } from "react-bootstrap";
-import "./css/products.css";
+import "../css/products.css";
+import ProductWishlistContext from "../contexts/ProductWishlistContext";
+import { useUserName } from "../hooks/useUserName.js";
 
-function ProductModal({ show, handleClose, product }) {
+export function ProductModal({ show, handleClose, product }) {
   const [selectedColor, setSelectedColor] = useState(null);
+  const productWishlistContext = useContext(ProductWishlistContext);
+  const { prenom } = useUserName();
+  const wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+  const isInWishlist =
+    product && wishlist.some((item) => item.id === product.id);
+
+  {
+    /* Fonction liée au bouton pour ajouter ou retirer un produit de la wishlist */
+  }
+  const handleClickSaved = (item) => {
+    if (prenom == null) {
+      alert(
+        "Vous devez être connecté pour ajouter cet article à votre wishlist!"
+      );
+      return;
+    }
+    console.log("Ajouté à la wishlist:", item, productWishlistContext.data);
+    productWishlistContext.setData(item);
+  };
 
   const colors = [
     { name: "primary", class: "bg-primary" },
@@ -83,19 +104,27 @@ function ProductModal({ show, handleClose, product }) {
           <a href="#" className="nav-link text-dark">
             <i className="bi bi-cart2 cart-icon"></i>
           </a>
-          <a href="#" className="nav-link text-dark">
-            <i className="bi bi-heart-fill ms-3 heart-icon"></i>
-          </a>
+          <button
+            type="button"
+            className="btn-heart"
+            onClick={() => handleClickSaved(product)}
+          >
+            <i
+              className={`bi bi-heart-fill ms-3 heart-icon ${
+                isInWishlist && prenom != null ? "active" : ""
+              }`}
+            ></i>
+          </button>
         </div>
         {/* Avis des clients  */}
         <h5 className="mt-3">Avis des clients</h5>
         <div className="mb-3">
-          <h7 className="me-2">4.0</h7>
+          <h2 className="me-2">4.0</h2>
           <i className="bi bi-star-fill text-warning"></i>
-          <i class="bi bi-star-fill text-warning"></i>
-          <i class="bi bi-star-fill text-warning"></i>
-          <i class="bi bi-star-fill text-warning"></i>
-          <i class="bi bi-star text-warning"></i>
+          <i className="bi bi-star-fill text-warning"></i>
+          <i className="bi bi-star-fill text-warning"></i>
+          <i className="bi bi-star-fill text-warning"></i>
+          <i className="bi bi-star text-warning"></i>
         </div>
 
         <div>
@@ -105,10 +134,10 @@ function ProductModal({ show, handleClose, product }) {
           </div>
           <div className="mb-0">
             <i className="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
           </div>
           <p>
             Super franchement très confortable, peut se porter avec plusieurs de
@@ -122,10 +151,10 @@ function ProductModal({ show, handleClose, product }) {
           </div>
           <div className="mb-0">
             <i className="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
           </div>
           <p>J'ai beaucoup aimé ce produit il me va comme un gant!</p>
         </div>
@@ -136,10 +165,10 @@ function ProductModal({ show, handleClose, product }) {
           </div>
           <div className="mb-0">
             <i className="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star-fill text-warning"></i>
-            <i class="bi bi-star text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star-fill text-warning"></i>
+            <i className="bi bi-star text-warning"></i>
           </div>
           <p>Assez bien dans l'ensemble mais aurait pu etre plus élastique.</p>
         </div>

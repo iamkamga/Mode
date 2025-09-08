@@ -1,0 +1,37 @@
+.wishlist-banner {
+  background-image: url("../../public/images/wishlist-banner.png");
+  background-size: contain;
+  height: 250px;
+  background-position: center;
+  margin-bottom: 30px;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+}
+
+.buttonLogin {
+  background-color: #f69609;
+  border-radius: 10px;
+  padding: 10px;
+  border: none;
+  box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.buttonLogin:hover {
+  background-color: #e78d06;
+  transform: translateY(-3px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+}
+
+.buttonSignup {
+  box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.buttonSignup:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+}

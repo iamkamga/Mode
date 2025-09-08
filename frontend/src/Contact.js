@@ -3,18 +3,10 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import "./css/contact-split.css"; // <-- nouveau CSS
 // import "../css/contact.css"; // <-- ancien CSS, à supprimer si non utilisé
-export default function Contact() {
-  // --- même logique que Home pour l'utilisateur
-  const [prenom, setPrenom] = useState(null);
-  useEffect(() => {
-    const p = localStorage.getItem("prenom");
-    if (p) setPrenom(p);
-  }, []);
-  const handleLogout = () => {
-    localStorage.removeItem("prenom");
-    window.location.reload();
-  };
+import Header from "./Layouts/Header.js";
+import Footer from "./Layouts/Footer.js";
 
+export default function Contact() {
   // --- formulaire
   const [form, setForm] = useState({ nom: "", email: "", message: "" });
   const [sending, setSending] = useState(false);
@@ -45,8 +37,7 @@ export default function Contact() {
       await axios.post("http://127.0.0.1:5000/api/contact", form, {
         headers: { "Content-Type": "application/json" },
         withCredentials: true,
-        }
-      );
+      });
       setAlert({
         type: "success",
         text: "Votre message a été envoyé avec succès.",
@@ -70,100 +61,8 @@ export default function Contact() {
   return (
     <>
       {/* HEADER  container-fluid header*/}
-      <header className="header sticky-top">
-        <div className="d-flex justify-content-between align-items-center">
-          <div className="align-items-center mt-3">
-            <Link to="/home">
-              <img
-                src="/images/logo.png"
-                alt="CasaMode Logo"
-                style={{ height: "100px" }}
-                className="m-3 logo"
-              />
-            </Link>
-          </div>
-          <h1
-            className="text-center text-dark"
-            style={{ fontFamily: "Lucida Calligraphy" }}
-          >
-            La mode qui te suit partout
-          </h1>
+      <Header />
 
-          <nav className="navbar navbar-expand-lg navbar-dark p-0">
-            <button
-              className="navbar-toggler text-dark"
-              type="button"
-              data-bs-toggle="collapse"
-              data-bs-target="#menu"
-            >
-              <span className="navbar-toggler-icon"></span>
-            </button>
-            <div className="collapse navbar-collapse" id="menu">
-              <ul className="navbar-nav ms-auto d-flex align-items-center">
-                <li className="nav-item">
-                  <Link to="/home" className="nav-link text-dark">
-                    Accueil
-                  </Link>
-                </li>
-                <li className="nav-item">
-                  <a href="#" className="nav-link text-dark">
-                    Nouveautés
-                  </a>
-                </li>
-                <li className="nav-item">
-                  <Link to="/contact" className="nav-link text-dark">
-                    Contact
-                  </Link>
-                </li>
-                <li className="nav-item panier ms-3">
-                  <a href="#" className="nav-link text-dark">
-                    <i className="bi bi-cart2 d-none d-lg-inline"></i>
-                    <span className="d-inline d-lg-none">Panier</span>
-                  </a>
-                </li>
-                <li className="nav-item wishlist ms-3">
-                  <a href="#" className="nav-link text-dark">
-                    <i className="bi bi-heart d-none d-lg-inline"></i>
-                    <span className="d-inline d-lg-none">Wishlist</span>
-                  </a>
-                </li>
-
-                {prenom ? (
-                  <>
-                    <li className="nav-item user ms-3 d-flex align-items-center">
-                      <i className="bi bi-person fs-4 me-2"></i>
-                      <span className="text-dark fw-bold">{prenom}</span>
-                    </li>
-                    <li className="nav-item ms-3">
-                      <button
-                        className="btn btn-outline-dark btn-sm"
-                        onClick={handleLogout}
-                      >
-                        Déconnexion
-                      </button>
-                    </li>
-                  </>
-                ) : (
-                  <>
-                    <li className="nav-item ms-3">
-                      <Link to="/signup" className="nav-link text-dark">
-                        <i className="bi bi-person-plus-fill me-1"></i>
-                        S'inscrire
-                      </Link>
-                    </li>
-                    <li className="nav-item ms-3">
-                      <Link to="/login" className="nav-link text-dark">
-                        <i className="bi bi-box-arrow-in-right me-1"></i>
-                        Se connecter
-                      </Link>
-                    </li>
-                  </>
-                )}
-              </ul>
-            </div>
-          </nav>
-        </div>
-      </header>
       {/* Section contact “split” */}
       <section className="contact-split">
         {/* Colonne gauche : formulaire (fond sombre) */}
@@ -351,48 +250,7 @@ export default function Contact() {
       </section>
 
       {/* FOOTER */}
-      <footer className="fo">
-        <div className="container">
-          <div className="d-flex justify-content-between">
-            <div className="d-flex flex-column">
-              <p style={{ fontSize: "18px" }}>
-                <Link to="/home" className="text-dark text-decoration-none">
-                  CasaMode
-                </Link>
-              </p>
-              <p>Copyright © 2025 CasaMode. Tous droits réservés.</p>
-            </div>
-
-            <div className="d-flex flex-column text-end">
-              <p className="mb-1">
-                <a href="#" className="text-dark text-decoration-none">
-                  Mentions légales
-                </a>
-              </p>
-              <p className="mb-1">
-                <a href="#" className="text-dark text-decoration-none">
-                  Contact
-                </a>
-              </p>
-            </div>
-          </div>
-
-          <div className="d-flex justify-content-center gap-4 my-3">
-            <a href="#" className="text-dark">
-              <i className="bi bi-facebook fs-4"></i> Facebook_officiel
-            </a>
-            <a href="#" className="text-dark">
-              <i className="bi bi-twitter fs-4"></i> Tweter_officiel
-            </a>
-            <a href="#" className="text-dark">
-              <i className="bi bi-instagram fs-4"></i> Instagrame_officiel
-            </a>
-            <a href="#" className="text-dark">
-              <i className="bi bi-tiktok fs-4"></i> TikTok_officiel
-            </a>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </>
   );
 }
