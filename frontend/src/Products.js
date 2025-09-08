@@ -454,9 +454,7 @@ export default function Products() {
                       {/* Tailles dans la carte */}
                       {openSizesId === p.id && (
                         <div className="mt-3 pt-2 border-top">
-                          <div className="filter-label mb-2">
-                            TAILLES DISPONIBLES{" "}
-                          </div>
+                          <div className="filter-label mb-2">TAILLES</div>
 
                           <div className="d-flex gap-2 flex-wrap">
                             {(p.sizes ?? []).map((s) => {

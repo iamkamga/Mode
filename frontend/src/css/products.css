@@ -186,7 +186,7 @@
 .user-badge i {
   font-size: 1.1rem;
 }
-/* ==== */
+
 .carousel-control-prev-icon,
 .carousel-control-next-icon {
   filter: brightness(0); /* rend l’icône noire */
@@ -276,11 +276,9 @@
   border-color: #ffca2c !important;
 }
 
-/*===========================================================================================*/
-
 /* ==== Carte filtres ==== */
 .filters-card {
-  border: 1px solid #eeee;
+  border: 1px solid #eee;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
@@ -304,7 +302,7 @@
   padding: 0 14px;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
-  background: #ffff;
+  background: #fff;
   font-size: 0.9rem;
   color: #111;
   cursor: pointer;
@@ -497,4 +495,39 @@
   margin-top: 10px;
   margin-bottom: 10px;
   margin-left: 10px;
+}
+
+/* Cellule des actions (Modifier / Supprimer) */
+.actions-cell {
+  display: inline-flex;
+  gap: 8px; /* espace entre les boutons */
+  align-items: center; /* alignement vertical */
+}
+
+.actions-cell a.btn,
+.actions-cell button.btn {
+  min-width: 90px; /* largeur identique */
+  text-align: center; /* texte centré */
+  font-weight: 500;
+  border-radius: 6px; /* coins arrondis */
+}
+
+/* Bouton Modifier (bleu bloc) */
+.actions-cell a.btn-outline-primary {
+  background-color: #0d6efd;
+  color: #fff;
+  border: none;
+}
+.actions-cell a.btn-outline-primary:hover {
+  background-color: #0b5ed7;
+}
+
+/* Bouton Supprimer (rouge bloc) */
+.actions-cell button.btn-outline-danger {
+  background-color: #dc3545;
+  color: #fff;
+  border: none;
+}
+.actions-cell button.btn-outline-danger:hover {
+  background-color: #bb2d3b;
 }

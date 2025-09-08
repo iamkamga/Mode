@@ -51,7 +51,6 @@ export default function Wishlist() {
           </div>
         </>
       )}
-
       {/* ========= FOOTER ============ */}
       <Footer />
     </div>

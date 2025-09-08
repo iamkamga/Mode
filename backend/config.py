@@ -1,6 +1,8 @@
 
+
 import os
 from dotenv import load_dotenv
+
  
 # Charger le fichier .env
 load_dotenv()
@@ -24,3 +26,5 @@ SQLALCHEMY_TRACK_MODIFICATIONS = False
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "avif", "gif"}
+
+

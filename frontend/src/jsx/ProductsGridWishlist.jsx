@@ -5,7 +5,7 @@ import ProductWishlistContext from "../contexts/ProductWishlistContext.jsx";
 import { useContext } from "react";
 
 export default function ProductsGrid() {
-  const { data, setData } = useContext(ProductWishlistContext);
+  const { data } = useContext(ProductWishlistContext);
   const {
     toggleSizes,
     openSizesId,
