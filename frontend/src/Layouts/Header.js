@@ -23,7 +23,7 @@ export default function Header() {
     /* HEADER */
   }
   return (
-    <header className="container-fluid header">
+    <header className="header sticky-top ">
       <div className="d-flex justify-content-between align-items-center">
         <div className="align-items-center mt-3">
           <Link to="/home">
