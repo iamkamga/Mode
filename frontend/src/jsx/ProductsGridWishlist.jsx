@@ -1,6 +1,6 @@
 import { useProductsGrid } from "../hooks/useProductsGrid.js";
 import { products } from "../data/productsData.js";
-import { ProductModal } from "./ProductModal.jsx";
+import  ProductModal  from "./ProductModal.jsx";
 import ProductWishlistContext from "../contexts/ProductWishlistContext.jsx";
 import { useContext } from "react";
 

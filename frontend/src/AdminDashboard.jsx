@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import AdminHeader from "./components/AdminHeader";
+import AdminHeader from "./Layouts/AdminHeader";
 
 const API = process.env.REACT_APP_API_URL;
 

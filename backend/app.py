@@ -623,6 +623,20 @@ def auth_me():
     return jsonify({"ok": False}), 200
 
 
+#-----------------------Route pour lister les articles--------------------
+
+@app.get("/products")
+def public_products():
+    """
+    Liste publique pour la vitrine.
+    - Renvoie uniquement les produits actifs, triés du plus récent au plus ancien.
+    - Image accessible via p.image_url (déjà gérée par /uploads/<filename>).
+    """
+    q = Product.query.filter(Product.active.is_(True))\
+                     .order_by(Product.created_at.desc())
+    return jsonify([p.to_dict() for p in q]), 200
+
+
 
 
 

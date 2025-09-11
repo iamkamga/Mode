@@ -5,11 +5,24 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 import "./css/style.css";
 import "./css/products.css";
 import ProductModal from "./jsx/ProductModal";
-import { products } from "./data/productsData";
+//import { products } from "./data/productsData";
 import Header from "./Layouts/Header.js";
 import Footer from "./Layouts/Footer.js";
 
+const API = process.env.REACT_APP_API_URL;
+
+
+
+
+
+
 export default function Products() {
+
+  // Produits dynamiques 
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   // Recherche
   const [search, setSearch] = useState("");
   const [searchTriggered, setSearchTriggered] = useState(false);
@@ -40,12 +53,14 @@ export default function Products() {
   const ALL_SIZES = ["XS", "S", "M", "L", "XL", "2XL"];
   const ALL_CATEGORIES = [
     "T-Shirt",
-    "Gilet",
-    "Sweat",
+    //"Gilet",
+    "Chemise",
+    //"Sweat",
     "Robe",
     "Pantalon",
     "Short",
-    "Chandail",
+    "Souliers"
+   // "Chandail",
   ];
   const COLOR_LABELS = [
     { key: "bleu", cls: "bg-primary" },
@@ -79,11 +94,49 @@ export default function Products() {
     setPriceMax(maxPrice);
   }, [minPrice, maxPrice]);
 
+// Lister les produits dynamiquements
+  
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    fetch(`${API}/products`)
+      .then(async (r) => {
+        if (!r.ok) {
+          const msg = (await r.json().catch(() => null))?.error || `Erreur ${r.status}`;
+          throw new Error(msg);
+        }
+        return r.json();
+      })
+      .then((data) => {
+        const mapped = (Array.isArray(data) ? data : (data?.products ?? []))
+  .map((p) => {
+    const cat = String(p.category ?? p.tag ?? "").trim(); // <— renommée
+    return {
+      id: p.id,
+      title: p.name ?? "",
+      tag: cat,            // <— utilise cat
+      category: cat,       // <— pas de shorthand ambigu
+      img: p.image_url ?? "",
+      sizes: p.size ? [p.size] : [],
+      gender: String(p.gender || "").toLowerCase(),
+      color: String(p.color || "").toLowerCase(),
+      price: Number(p.price ?? 0),
+    };
+  });
+        setProducts(mapped);
+        })
+      .catch((e) => setError(e.message || "Échec de chargement."))
+      .finally(() => setLoading(false));
+    return () => { alive = false; };
+  }, []);
   // ==================== Helpers toggle ==================
   const toggleInSet = (setter) => (value) => {
     setter((prev) => {
       const next = new Set(prev);
       next.has(value) ? next.delete(value) : next.add(value);
+
+
+  
       return next;
     });
   };
@@ -113,8 +166,17 @@ export default function Products() {
         const hasOverlap = p.sizes?.some((s) => selectedSizes.has(s));
         if (!hasOverlap) return false;
       }
-      if (selectedCategories.size && !selectedCategories.has(p.category))
-        return false;
+     // if (selectedCategories.size && !selectedCategories.has(p.category))
+    //  return false;
+      if (selectedCategories.size) {
+        const cat = String(p.category || "").toLowerCase().trim();
+        const match = Array.from(selectedCategories).some(
+        (c) => String(c).toLowerCase().trim() === cat
+         );
+        if (!match) return false;
+      }
+      
+
       if (selectedColors.size && !selectedColors.has(p.color)) return false;
       if (typeof priceMin === "number" && p.price < priceMin) return false;
       if (typeof priceMax === "number" && p.price > priceMax) return false;
@@ -428,6 +490,9 @@ export default function Products() {
                 </button>
               </div>
             </div>
+
+            {loading && <div className="text-muted">Chargement…</div>}
+            {!loading && error && <div className="alert alert-danger">{error}</div>}
 
             {/* Grille produits */}
             <div className="row g-4">

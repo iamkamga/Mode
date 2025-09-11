@@ -1,7 +1,7 @@
 
 import React, { useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import AdminHeader from "./components/AdminHeader";
+import AdminHeader from "./Layouts/AdminHeader";
 
 const API = process.env.REACT_APP_API_URL;
 
