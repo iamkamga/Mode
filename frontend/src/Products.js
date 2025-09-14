@@ -1,36 +1,53 @@
+// src/Products.js
 import React, { useMemo, useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "./css/style.css";
 import "./css/products.css";
 import ProductModal from "./jsx/ProductModal";
-//import { products } from "./data/productsData";
 import Header from "./Layouts/Header.js";
 import Footer from "./Layouts/Footer.js";
 
-const API = process.env.REACT_APP_API_URL;
+/* API: fallback localhost si la variable d'env est vide */
+const API =
+  (process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim()) ||
+  "http://localhost:5000";
 
-
+/* Normalisation douce pour les comparaisons (catégories, recherche) */
+const norm = (s) =>
+  String(s || "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
 
 
 
 
 export default function Products() {
 
-  // Produits dynamiques 
+  //recupere le prenom depuis le backend pour le passer dans header
+  const [prenom, setPrenom] = useState(null);
+  useEffect(() => {
+    fetch(`${API}/auth/me`, { credentials: "include" })
+      .then(r => r.json())
+      .then(d => d?.ok && d.prenom && setPrenom(d.prenom))
+      .catch(() => {});
+  }, []);
+
+  // --------- Produits / chargement ----------
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Recherche
+  // --------- Recherche ----------
   const [search, setSearch] = useState("");
   const [searchTriggered, setSearchTriggered] = useState(false);
 
-  // Genre ("" = tous)
-  const [gender, setGender] = useState("");
+  // --------- Genre ----------
+  const [gender, setGender] = useState(""); // "" = tous
 
-  // Modale produit
+  // --------- Modale ----------
   const [show, setShow] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const handleShow = (product) => {
@@ -42,26 +59,9 @@ export default function Products() {
     setShow(false);
   };
 
-  // Badge prénom
-  const [prenom, setPrenom] = useState(null);
-  useEffect(() => {
-    const p = localStorage.getItem("prenom");
-    if (p) setPrenom(p);
-  }, []);
-
-  // ================== Constantes UI ==================
+  // --------- Constantes UI ----------
   const ALL_SIZES = ["XS", "S", "M", "L", "XL", "2XL"];
-  const ALL_CATEGORIES = [
-    "T-Shirt",
-    //"Gilet",
-    "Chemise",
-    //"Sweat",
-    "Robe",
-    "Pantalon",
-    "Short",
-    "Souliers"
-   // "Chandail",
-  ];
+  const ALL_CATEGORIES = ["T-Shirt", "Chemise", "Robe", "Pantalon", "Short", "Souliers"];
   const COLOR_LABELS = [
     { key: "bleu", cls: "bg-primary" },
     { key: "jaune", cls: "bg-warning" },
@@ -73,20 +73,18 @@ export default function Products() {
     { key: "vert", cls: "bg-success" },
   ];
 
-  // ================== États filtres ==================
+  // --------- États filtres ----------
   const [selectedSizes, setSelectedSizes] = useState(new Set());
-  const [selectedCategories, setSelectedCategories] = useState(new Set());
+  const [selectedCategories, setSelectedCategories] = useState(new Set()); // stocke clés normalisées
   const [selectedColors, setSelectedColors] = useState(new Set());
 
-  //=================  Prix min/max dynamiques =============
-  const minPrice = useMemo(
-    () => Math.min(...products.map((p) => p.price)),
-    [products]
-  );
-  const maxPrice = useMemo(
-    () => Math.max(...products.map((p) => p.price)),
-    [products]
-  );
+  // --------- Prix min/max sûrs ----------
+  const prices = products.map((p) => Number(p.price) || 0);
+  const safeMin = prices.length ? Math.min(...prices) : 0;
+  const safeMax = prices.length ? Math.max(...prices) : 0;
+  const minPrice = safeMin;
+  const maxPrice = Math.max(safeMin, safeMax);
+
   const [priceMin, setPriceMin] = useState(minPrice);
   const [priceMax, setPriceMax] = useState(maxPrice);
   useEffect(() => {
@@ -94,57 +92,99 @@ export default function Products() {
     setPriceMax(maxPrice);
   }, [minPrice, maxPrice]);
 
-// Lister les produits dynamiquements
-  
+  // --------- Charger les produits ----------
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    fetch(`${API}/products`)
+    setError("");
+
+    const url = `${API.replace(/\/+$/, "")}/products`;
+
+    fetch(url)
       .then(async (r) => {
+        const text = await r.text();
         if (!r.ok) {
-          const msg = (await r.json().catch(() => null))?.error || `Erreur ${r.status}`;
-          throw new Error(msg);
+          // Essayer d'extraire un message JSON
+          try {
+            const j = JSON.parse(text);
+            throw new Error(j?.error || `Erreur ${r.status}`);
+          } catch {
+            throw new Error(
+              `Erreur ${r.status}. Réponse non JSON: ${text.slice(0, 120)}…`
+            );
+          }
         }
-        return r.json();
+        // Forcer JSON (évite le "<!DOCTYPE …" non JSON)
+        try {
+          return JSON.parse(text);
+        } catch {
+          throw new Error(
+            "La réponse de l’API n’est pas du JSON valide. Vérifie REACT_APP_API_URL."
+          );
+        }
       })
       .then((data) => {
-        const mapped = (Array.isArray(data) ? data : (data?.products ?? []))
-  .map((p) => {
-    const cat = String(p.category ?? p.tag ?? "").trim(); // <— renommée
-    return {
-      id: p.id,
-      title: p.name ?? "",
-      tag: cat,            // <— utilise cat
-      category: cat,       // <— pas de shorthand ambigu
-      img: p.image_url ?? "",
-      sizes: p.size ? [p.size] : [],
-      gender: String(p.gender || "").toLowerCase(),
-      color: String(p.color || "").toLowerCase(),
-      price: Number(p.price ?? 0),
-    };
-  });
+        if (!alive) return;
+        const arr = Array.isArray(data) ? data : data?.products ?? [];
+
+        const mapped = arr.map((p) => {
+          const cat = String(p.category ?? p.tag ?? "").trim();
+
+          // Harmoniser le genre si nécessaire
+          const g = String(p.gender || "").toLowerCase();
+          const g2 = g === "women" ? "femme" : g === "men" ? "homme" : g;
+
+          const sizes = Array.isArray(p.sizes) ? p.sizes : p.size ? [p.size] : [];
+
+          return {
+            id: p.id,
+            title: p.name ?? "",
+            tag: cat,
+            category: cat,
+            img:
+              p.image_url ??
+              p.img ??
+              (Array.isArray(p.images) && p.images.length ? p.images[0] : ""),
+            sizes,
+            gender: g2,
+            color: String(p.color || "").toLowerCase(),
+            price: Number(p.price ?? 0),
+            description: p.description ?? "",
+            images: Array.isArray(p.images) ? p.images : undefined,
+          };
+        });
+
         setProducts(mapped);
-        })
-      .catch((e) => setError(e.message || "Échec de chargement."))
-      .finally(() => setLoading(false));
-    return () => { alive = false; };
+      })
+      .catch((e) => alive && setError(e.message || "Échec de chargement."))
+      .finally(() => alive && setLoading(false));
+
+    return () => {
+      alive = false;
+    };
   }, []);
-  // ==================== Helpers toggle ==================
+
+  // --------- Helpers toggle ----------
   const toggleInSet = (setter) => (value) => {
     setter((prev) => {
       const next = new Set(prev);
       next.has(value) ? next.delete(value) : next.add(value);
-
-
-  
       return next;
     });
   };
   const toggleSize = toggleInSet(setSelectedSizes);
-  const toggleCategory = toggleInSet(setSelectedCategories);
+  // Catégories: stocker la version normalisée
+  const toggleCategory = (label) => {
+    const key = norm(label);
+    setSelectedCategories((prev) => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+  };
   const toggleColor = toggleInSet(setSelectedColors);
 
-  // Reset
+  // --------- Reset ----------
   const resetFilters = () => {
     setSelectedSizes(new Set());
     setSelectedCategories(new Set());
@@ -157,7 +197,7 @@ export default function Products() {
     setCurrentPage(1);
   };
 
-  // ================== Filtrage ==================
+  // --------- Filtrage ----------
   const filtered = useMemo(() => {
     let res = products.filter((p) => {
       if (gender && p.gender !== gender) return false;
@@ -166,18 +206,14 @@ export default function Products() {
         const hasOverlap = p.sizes?.some((s) => selectedSizes.has(s));
         if (!hasOverlap) return false;
       }
-     // if (selectedCategories.size && !selectedCategories.has(p.category))
-    //  return false;
+
       if (selectedCategories.size) {
-        const cat = String(p.category || "").toLowerCase().trim();
-        const match = Array.from(selectedCategories).some(
-        (c) => String(c).toLowerCase().trim() === cat
-         );
-        if (!match) return false;
+        const catKey = norm(p.category);
+        if (!selectedCategories.has(catKey)) return false;
       }
-      
 
       if (selectedColors.size && !selectedColors.has(p.color)) return false;
+
       if (typeof priceMin === "number" && p.price < priceMin) return false;
       if (typeof priceMax === "number" && p.price > priceMax) return false;
 
@@ -185,12 +221,12 @@ export default function Products() {
     });
 
     if (searchTriggered && search.trim() !== "") {
-      const q = search.trim().toLowerCase();
+      const q = norm(search);
       res = res.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) || p.tag.toLowerCase().includes(q)
+        (p) => norm(p.title).includes(q) || norm(p.tag).includes(q)
       );
     }
+
     return res;
   }, [
     products,
@@ -204,7 +240,7 @@ export default function Products() {
     searchTriggered,
   ]);
 
-  // ================== Pagination ==================
+  // --------- Pagination ----------
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
@@ -219,6 +255,7 @@ export default function Products() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
+
   useEffect(() => {
     setCurrentPage(1);
   }, [
@@ -231,6 +268,7 @@ export default function Products() {
     priceMax,
     searchTriggered,
   ]);
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "ArrowRight") goToPage(currentPage + 1);
@@ -240,17 +278,18 @@ export default function Products() {
     return () => window.removeEventListener("keydown", onKey);
   }, [currentPage, totalPages]);
 
-  // ================== “Voir” ouvre les tailles dans la carte ==================
+  // --------- “Voir” ouvre les tailles dans la carte ----------
   const [openSizesId, setOpenSizesId] = useState(null);
   const [pickedSize, setPickedSize] = useState({});
   const toggleSizes = (id) =>
     setOpenSizesId((prev) => (prev === id ? null : id));
 
-  // ================== UI ==================
+  // --------- UI ----------
+  const range = Math.max(1, maxPrice - minPrice);
+
   return (
     <div>
-      {/* ========= HEADER ========= */}
-      <Header />
+      <Header prenom={prenom ?? "Invité"} />
 
       <main className="container-xxl my-4 products-page">
         <div className="row g-4">
@@ -284,11 +323,7 @@ export default function Products() {
               {/* Genre */}
               <div className="mb-4">
                 <div className="filter-label">GENRE</div>
-                <div
-                  className="mt-2 segmented"
-                  role="tablist"
-                  aria-label="Genre"
-                >
+                <div className="mt-2 segmented" role="tablist" aria-label="Genre">
                   <button
                     type="button"
                     className={"seg-btn " + (gender === "" ? "active" : "")}
@@ -299,9 +334,7 @@ export default function Products() {
                   </button>
                   <button
                     type="button"
-                    className={
-                      "seg-btn " + (gender === "femme" ? "active" : "")
-                    }
+                    className={"seg-btn " + (gender === "femme" ? "active" : "")}
                     onClick={() => setGender("femme")}
                     role="tab"
                   >
@@ -309,9 +342,7 @@ export default function Products() {
                   </button>
                   <button
                     type="button"
-                    className={
-                      "seg-btn " + (gender === "homme" ? "active" : "")
-                    }
+                    className={"seg-btn " + (gender === "homme" ? "active" : "")}
                     onClick={() => setGender("homme")}
                     role="tab"
                   >
@@ -325,7 +356,7 @@ export default function Products() {
                 <div className="filter-label">CATÉGORIE</div>
                 <div className="mt-2 d-flex gap-2 flex-wrap">
                   {ALL_CATEGORIES.map((c) => {
-                    const on = selectedCategories.has(c);
+                    const on = selectedCategories.has(norm(c));
                     return (
                       <button
                         key={c}
@@ -350,9 +381,7 @@ export default function Products() {
                     return (
                       <span
                         key={key}
-                        className={
-                          "color-swatch " + cls + (on ? " active" : "")
-                        }
+                        className={"color-swatch " + cls + (on ? " active" : "")}
                         onClick={() => toggleColor(key)}
                         role="button"
                         aria-label={`Couleur ${key}`}
@@ -378,14 +407,8 @@ export default function Products() {
                     <div
                       className="fill"
                       style={{
-                        left: `${
-                          ((priceMin - minPrice) * 100) / (maxPrice - minPrice)
-                        }%`,
-                        width: `${
-                          ((priceMax - minPrice) * 100) /
-                            (maxPrice - minPrice) -
-                          ((priceMin - minPrice) * 100) / (maxPrice - minPrice)
-                        }%`,
+                        left: `${((priceMin - minPrice) * 100) / range}%`,
+                        width: `${((priceMax - priceMin) * 100) / range}%`,
                       }}
                     />
                   </div>
@@ -424,10 +447,7 @@ export default function Products() {
                     value={priceMin}
                     onChange={(e) =>
                       setPriceMin(
-                        Math.min(
-                          Number(e.target.value) || minPrice,
-                          priceMax - 1
-                        )
+                        Math.min(Number(e.target.value) || minPrice, priceMax - 1)
                       )
                     }
                   />
@@ -441,10 +461,7 @@ export default function Products() {
                     value={priceMax}
                     onChange={(e) =>
                       setPriceMax(
-                        Math.max(
-                          Number(e.target.value) || maxPrice,
-                          priceMin + 1
-                        )
+                        Math.max(Number(e.target.value) || maxPrice, priceMin + 1)
                       )
                     }
                   />
@@ -463,9 +480,7 @@ export default function Products() {
           {/* ===== Colonne produits ===== */}
           <section className="col-12 col-lg-9">
             <div className="listing-head mb-4">
-              <div className="crumb small text-muted">
-                Collection – CasaMode
-              </div>
+              <div className="crumb small text-muted">Collection – CasaMode</div>
               <h2 className="list-title">NOS ARTICLES</h2>
 
               <div className="top-search d-inline-flex align-items-center px-3">
@@ -492,9 +507,17 @@ export default function Products() {
             </div>
 
             {loading && <div className="text-muted">Chargement…</div>}
-            {!loading && error && <div className="alert alert-danger">{error}</div>}
+            {!loading && error && (
+              <div className="alert alert-danger">{error}</div>
+            )}
 
             {/* Grille produits */}
+            {!loading && !error && currentItems.length === 0 && (
+              <div className="alert alert-light border">
+                Aucun article ne correspond à vos filtres.
+              </div>
+            )}
+
             <div className="row g-4">
               {currentItems.map((p) => (
                 <div key={p.id} className="col-12 col-md-6 col-xl-4">
@@ -528,9 +551,7 @@ export default function Products() {
                                 <button
                                   key={`${p.id}-${s}`}
                                   type="button"
-                                  className={
-                                    "size-chip " + (active ? "active" : "")
-                                  }
+                                  className={"size-chip " + (active ? "active" : "")}
                                   onClick={() =>
                                     setPickedSize((m) => ({ ...m, [p.id]: s }))
                                   }
@@ -557,12 +578,8 @@ export default function Products() {
               ))}
             </div>
 
-            {/* Modale produit complète */}
-            <ProductModal
-              show={show}
-              handleClose={handleClose}
-              product={selectedProduct}
-            />
+            {/* Modale produit */}
+            <ProductModal show={show} handleClose={handleClose} product={selectedProduct} />
           </section>
         </div>
 
@@ -596,7 +613,6 @@ export default function Products() {
         )}
       </main>
 
-      {/* ========= FOOTER ========= */}
       <Footer />
     </div>
   );

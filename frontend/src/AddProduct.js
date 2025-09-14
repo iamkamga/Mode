@@ -1,6 +1,5 @@
-
 import React, { useRef, useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AdminHeader from "./Layouts/AdminHeader";
 
 const API = process.env.REACT_APP_API_URL;
@@ -10,15 +9,10 @@ async function logout() {
   window.location.href = "/admin/login";
 }
 
-/**
- * Page: Ajouter un produit
- * - Formulaire propre (Bootstrap)
- * - Validation minimale côté client
- * - Aperçu d'image
- * - Boutons: Annuler, Réinitialiser, Enregistrer
- */
 export default function AddProduct() {
-  const fileRef = useRef(null);
+  const fileRef = useRef(null); // couverture
+  const imagesRef = useRef(null); // carrousel
+
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -31,13 +25,16 @@ export default function AddProduct() {
     gender: "Homme",
     promo: false,
     active: true,
-    image: null,
+    image: null, // couverture
+    images: [], // carrousel
   });
 
   const [errors, setErrors] = useState({});
-  const [preview, setPreview] = useState(null);
+  const [preview, setPreview] = useState(null); // aperçu couverture
+  const [imagesPreview, setImagesPreview] = useState([]); // aperçus carrousel
+
   const [submitting, setSubmitting] = useState(false);
-  const [prenom, setPrenom] = useState("Admin"); // pour le header
+  const [prenom, setPrenom] = useState("Admin");
   const navigate = useNavigate();
 
   // Récupère le prénom de session pour le header
@@ -50,12 +47,13 @@ export default function AddProduct() {
       .catch(() => {});
   }, []);
 
-  // Libère l’URL d’aperçu quand elle change / démontage
+  // Libère les URLs d’aperçu quand elles changent / démontage
   useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview);
+      imagesPreview.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [preview]);
+  }, [preview, imagesPreview]);
 
   const handleChange = (e) => {
     const { name, value, type, checked, files } = e.target;
@@ -66,11 +64,39 @@ export default function AddProduct() {
     }
 
     if (type === "file") {
-      const file = files?.[0] || null;
-      setForm((f) => ({ ...f, image: file }));
-      if (preview) URL.revokeObjectURL(preview);
-      setPreview(file ? URL.createObjectURL(file) : null);
-      return;
+      // --- distinguer "image" vs "images" ---
+      if (name === "image") {
+        const file = files?.[0] || null;
+        setForm((f) => ({ ...f, image: file }));
+        if (preview) URL.revokeObjectURL(preview);
+        setPreview(file ? URL.createObjectURL(file) : null);
+        return;
+      }
+
+      if (name === "images") {
+        // const list = Array.from(files || []);
+        // const filesArr = Array.from(files || []);
+        // setForm((f) => ({ ...f, images: list }));
+        // setImagesPreview((old) => {
+        //   old.forEach((u) => URL.revokeObjectURL(u));
+        //   return filesArr.map((f) => URL.createObjectURL(f));
+        // });
+
+        // on ACCUMULE les fichiers sélectionnés
+        const newlyPicked = Array.from(files || []);
+        setForm((f) => ({
+          ...f,
+          images: [...(f.images || []), ...newlyPicked],
+        }));
+        setImagesPreview((old) => [
+          ...old,
+          ...newlyPicked.map((f) => URL.createObjectURL(f)),
+        ]);
+
+        // reset la value de l'input pour permettre de re-sélectionner les mêmes fichiers
+        if (imagesRef.current) imagesRef.current.value = "";
+        return;
+      }
     }
 
     setForm((f) => ({ ...f, [name]: value }));
@@ -83,21 +109,39 @@ export default function AddProduct() {
     const stock = form.stock === "" ? "" : Number(form.stock);
 
     if (!form.name.trim()) e.name = "Le nom est requis.";
-    if (form.price === "" || Number.isNaN(price)) e.price = "Le prix est requis.";
+    if (form.price === "" || Number.isNaN(price))
+      e.price = "Le prix est requis.";
     else if (price < 0) e.price = "Le prix doit être positif.";
 
     if (form.cost !== "" && (Number.isNaN(cost) || cost < 0)) {
       e.cost = "Le coût doit être positif.";
     }
 
-    if (form.stock === "" || Number.isNaN(stock)) e.stock = "Le stock est requis.";
-    else if (!Number.isInteger(stock) || stock < 0) e.stock = "Le stock doit être un entier ≥ 0.";
+    if (form.stock === "" || Number.isNaN(stock))
+      e.stock = "Le stock est requis.";
+    else if (!Number.isInteger(stock) || stock < 0)
+      e.stock = "Le stock doit être un entier ≥ 0.";
 
     if (!form.category) e.category = "La catégorie est requise.";
     if (!form.gender) e.gender = "Le genre est requis.";
 
     setErrors(e);
     return Object.keys(e).length === 0;
+  };
+
+  // Retirer une image du carrousel
+  const removeCarouselImage = (index) => {
+    setForm((f) => {
+      const next = [...f.images];
+      next.splice(index, 1);
+      return { ...f, images: next };
+    });
+    setImagesPreview((prev) => {
+      const next = [...prev];
+      const [removed] = next.splice(index, 1);
+      if (removed) URL.revokeObjectURL(removed);
+      return next;
+    });
   };
 
   // Utilisée dans handleSubmit
@@ -112,11 +156,16 @@ export default function AddProduct() {
     fd.append("color", form.color ?? "");
     fd.append("category", form.category);
     fd.append("gender", form.gender);
-    // booleans → string
     fd.append("promo", form.promo ? "true" : "false");
     fd.append("active", form.active ? "true" : "false");
+
     if (form.image) {
       fd.append("image", form.image, form.image.name);
+    }
+
+    // fichiers du carrousel (même clé "images")
+    for (const f of form.images || []) {
+      fd.append("images", f, f.name);
     }
     return fd;
   };
@@ -126,7 +175,9 @@ export default function AddProduct() {
     if (!validate()) return;
 
     if (!API) {
-      alert("REACT_APP_API_URL n'est pas défini dans .env (ex: http://127.0.0.1:5000)");
+      alert(
+        "REACT_APP_API_URL n'est pas défini dans .env (ex: http://127.0.0.1:5000)"
+      );
       return;
     }
 
@@ -137,7 +188,7 @@ export default function AddProduct() {
       const res = await fetch(`${API}/admin/products`, {
         method: "POST",
         body: fd, // ne pas définir Content-Type
-        credentials: "include", // pour la session 
+        credentials: "include", // pour la session
       });
 
       if (!res.ok) {
@@ -170,11 +221,18 @@ export default function AddProduct() {
       promo: false,
       active: true,
       image: null,
+      images: [], // reset aussi le carrousel
     });
     setErrors({});
+
     if (preview) URL.revokeObjectURL(preview);
     setPreview(null);
+
+    imagesPreview.forEach((u) => URL.revokeObjectURL(u));
+    setImagesPreview([]);
+
     if (fileRef.current) fileRef.current.value = "";
+    if (imagesRef.current) imagesRef.current.value = "";
   };
 
   return (
@@ -204,6 +262,9 @@ export default function AddProduct() {
             <a href="/admin/dashboard" className="btn btn-outline-secondary">
               Annuler
             </a>
+            <Link className="btn btn-outline-primary" to="/admin/dashboard">
+              ← Retour Tableau de bord
+            </Link>
           </div>
         </div>
 
@@ -228,14 +289,88 @@ export default function AddProduct() {
                       <img
                         src={preview}
                         alt="Aperçu"
-                        style={{ maxWidth: "100%", maxHeight: 240, objectFit: "contain" }}
+                        style={{
+                          maxWidth: "100%",
+                          maxHeight: 240,
+                          objectFit: "contain",
+                        }}
                       />
                     ) : (
                       <div
                         className="text-muted"
-                        style={{ height: 240, display: "grid", placeItems: "center" }}
+                        style={{
+                          height: 240,
+                          display: "grid",
+                          placeItems: "center",
+                        }}
                       >
                         Aucun aperçu
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Carrousel: sélection + miniatures */}
+                  <div className="mt-4">
+                    <label className="form-label">
+                      Images (carrousel) — 3 à 4 conseillées
+                    </label>
+                    {/* //ref={imagesRef}  */}
+                    <input
+                      ref={imagesRef}
+                      type="file"
+                      className="form-control"
+                      accept="image/*"
+                      name="images"
+                      multiple
+                      onChange={handleChange}
+                    />
+
+                    {imagesPreview.length > 0 && (
+                      <div className="d-flex flex-wrap gap-2 mt-2">
+                        {imagesPreview.map((imgUrl, i) => (
+                          <div
+                            key={i}
+                            style={{
+                              position: "relative",
+                              width: 90,
+                              height: 90,
+                              borderRadius: 6,
+                              overflow: "hidden",
+                            }}
+                          >
+                            <img
+                              src={imgUrl}
+                              alt={`preview-${i}`}
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "cover",
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeCarouselImage(i)}
+                              title="Supprimer"
+                              aria-label="Supprimer"
+                              style={{
+                                position: "absolute",
+                                top: 2,
+                                right: 2,
+                                width: 22,
+                                height: 22,
+                                lineHeight: "18px",
+                                borderRadius: "50%",
+                                border: "none",
+                                cursor: "pointer",
+                                background: "rgba(0,0,0,0.6)",
+                                color: "#fff",
+                                fontWeight: 700,
+                              }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -248,13 +383,17 @@ export default function AddProduct() {
                       <label className="form-label">Nom</label>
                       <input
                         type="text"
-                        className={`form-control ${errors.name ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.name ? "is-invalid" : ""
+                        }`}
                         name="name"
                         value={form.name}
                         onChange={handleChange}
                         placeholder="Ex : T-Shirt coton col rond"
                       />
-                      {errors.name && <div className="invalid-feedback">{errors.name}</div>}
+                      {errors.name && (
+                        <div className="invalid-feedback">{errors.name}</div>
+                      )}
                     </div>
 
                     <div className="col-12">
@@ -274,14 +413,18 @@ export default function AddProduct() {
                       <input
                         type="number"
                         step="0.01"
-                        className={`form-control ${errors.price ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.price ? "is-invalid" : ""
+                        }`}
                         name="price"
                         value={form.price}
                         onChange={handleChange}
                         placeholder="Ex : 59.99"
                         min="0"
                       />
-                      {errors.price && <div className="invalid-feedback">{errors.price}</div>}
+                      {errors.price && (
+                        <div className="invalid-feedback">{errors.price}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
@@ -289,28 +432,36 @@ export default function AddProduct() {
                       <input
                         type="number"
                         step="0.01"
-                        className={`form-control ${errors.cost ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.cost ? "is-invalid" : ""
+                        }`}
                         name="cost"
                         value={form.cost}
                         onChange={handleChange}
                         placeholder="Ex : 22.50"
                         min="0"
                       />
-                      {errors.cost && <div className="invalid-feedback">{errors.cost}</div>}
+                      {errors.cost && (
+                        <div className="invalid-feedback">{errors.cost}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Stock</label>
                       <input
                         type="number"
-                        className={`form-control ${errors.stock ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.stock ? "is-invalid" : ""
+                        }`}
                         name="stock"
                         value={form.stock}
                         onChange={handleChange}
                         placeholder="Ex : 25"
                         min="0"
                       />
-                      {errors.stock && <div className="invalid-feedback">{errors.stock}</div>}
+                      {errors.stock && (
+                        <div className="invalid-feedback">{errors.stock}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
@@ -345,7 +496,9 @@ export default function AddProduct() {
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Catégorie</label>
                       <select
-                        className={`form-select ${errors.category ? "is-invalid" : ""}`}
+                        className={`form-select ${
+                          errors.category ? "is-invalid" : ""
+                        }`}
                         name="category"
                         value={form.category}
                         onChange={handleChange}
@@ -357,13 +510,19 @@ export default function AddProduct() {
                         <option>Robe</option>
                         <option>Souliers</option>
                       </select>
-                      {errors.category && <div className="invalid-feedback">{errors.category}</div>}
+                      {errors.category && (
+                        <div className="invalid-feedback">
+                          {errors.category}
+                        </div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Genre</label>
                       <select
-                        className={`form-select ${errors.gender ? "is-invalid" : ""}`}
+                        className={`form-select ${
+                          errors.gender ? "is-invalid" : ""
+                        }`}
                         name="gender"
                         value={form.gender}
                         onChange={handleChange}
@@ -372,7 +531,9 @@ export default function AddProduct() {
                         <option>Femme</option>
                         <option>Unisexe</option>
                       </select>
-                      {errors.gender && <div className="invalid-feedback">{errors.gender}</div>}
+                      {errors.gender && (
+                        <div className="invalid-feedback">{errors.gender}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4 d-flex align-items-end">
@@ -420,7 +581,11 @@ export default function AddProduct() {
                 >
                   Réinitialiser
                 </button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={submitting}
+                >
                   {submitting ? "Ajout en cours…" : "Ajouter le produit"}
                 </button>
               </div>

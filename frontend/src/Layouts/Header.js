@@ -1,29 +1,53 @@
-import { Link } from "react-router-dom";
-import React, { useEffect, useState } from "react";
+
+import { Link, useNavigate } from "react-router-dom";
+import React, { useEffect, useState, useRef } from "react";
 import "../css/style.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 
-export default function Header() {
-  const [prenom, setPrenom] = useState(null);
+const API =
+  (process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim()) ||
+  "http://localhost:5000";
 
+export default function Header() {
+  const navigate = useNavigate();
+  const [prenom, setPrenom] = useState(null);
+  const didRun = useRef(false);
+  //const navigate = useNavigate();
+
+  // Lire l'état d'auth côté client via la session (cookie)
   useEffect(() => {
-    const storedPrenom = localStorage.getItem("prenom");
-    if (storedPrenom) {
-      setPrenom(storedPrenom);
-    }
+    if (didRun.current) return;             // ← bloque le 2e passage en dev
+    didRun.current = true;
+
+    let alive = true;
+    (async () => {
+      try {
+        const r = await fetch(`${API}/auth/me`, { credentials: "include" });
+        const d = await r.json();
+        if (alive) setPrenom(d?.ok ? d.prenom || null : null);
+      } catch {
+        if (alive) setPrenom(null);
+      }
+    })();
+    return () => { alive = false; };
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem("prenom");
-    window.location.reload();
+  // Déconnexion CLIENT UNIQUEMENT
+  const handleLogout = async () => {
+    try {
+      await fetch(`${API}/logout-user`, {
+        method: "POST",
+        credentials: "include", // indispensable pour supprimer le cookie côté serveur
+      });
+    } catch {}
+    // Pas besoin de garder le prénom en localStorage : tout vient de /auth/me
+    setPrenom(null);
+    navigate("/home", { replace: true }); // ou window.location.reload() si tu préfères
   };
 
-  {
-    /* HEADER */
-  }
   return (
-    <header className="container-fluid header">
+    <header className="header sticky-top ">
       <div className="d-flex justify-content-between align-items-center">
         <div className="align-items-center mt-3">
           <Link to="/home">
@@ -35,10 +59,8 @@ export default function Header() {
             />
           </Link>
         </div>
-        <h1
-          className="text-center text-dark"
-          style={{ fontFamily: "Lucida Calligraphy" }}
-        >
+
+        <h1 className="text-center text-dark" style={{ fontFamily: "Lucida Calligraphy" }}>
           La mode qui te suit partout
         </h1>
 
@@ -51,34 +73,31 @@ export default function Header() {
           >
             <span className="navbar-toggler-icon"></span>
           </button>
+
           <div className="collapse navbar-collapse" id="menu">
             <ul className="navbar-nav ms-auto d-flex align-items-center">
               <li className="nav-item">
-                <Link to="/home" className="nav-link text-dark">
-                  Accueil
-                </Link>
+                <Link to="/home" className="nav-link text-dark">Accueil</Link>
               </li>
               <li className="nav-item">
-                <a href="#" className="nav-link text-dark">
-                  Nouveautés
-                </a>
+                <a href="#" className="nav-link text-dark">Nouveautés</a>
               </li>
               <li className="nav-item">
-                <Link to="/contact" className="nav-link text-dark">
-                  Contact
-                </Link>
+                <Link to="/contact" className="nav-link text-dark">Contact</Link>
               </li>
+
               <li className="nav-item panier ms-3">
                 <a href="#" className="nav-link text-dark">
                   <i className="bi bi-cart2 d-none d-lg-inline"></i>
                   <span className="d-inline d-lg-none">Panier</span>
                 </a>
               </li>
+
               <li className="nav-item wishlist ms-3">
-                <a href="/wishlist" className="nav-link text-dark">
+                <Link to="/wishlist" className="nav-link text-dark">
                   <i className="bi bi-heart d-none d-lg-inline"></i>
                   <span className="d-inline d-lg-none">Wishlist</span>
-                </a>
+                </Link>
               </li>
 
               {prenom ? (
@@ -88,10 +107,7 @@ export default function Header() {
                     <span className="text-dark fw-bold">{prenom}</span>
                   </li>
                   <li className="nav-item ms-3">
-                    <button
-                      className="btn btn-outline-dark btn-sm"
-                      onClick={handleLogout}
-                    >
+                    <button className="btn btn-outline-dark btn-sm" onClick={handleLogout}>
                       Déconnexion
                     </button>
                   </li>
@@ -100,14 +116,12 @@ export default function Header() {
                 <>
                   <li className="nav-item ms-3">
                     <Link to="/signup" className="nav-link text-dark">
-                      <i className="bi bi-person-plus-fill me-1"></i>
-                      S'inscrire
+                      <i className="bi bi-person-plus-fill me-1"></i> S'inscrire
                     </Link>
                   </li>
                   <li className="nav-item ms-3">
                     <Link to="/login" className="nav-link text-dark">
-                      <i className="bi bi-box-arrow-in-right me-1"></i>
-                      Se connecter
+                      <i className="bi bi-box-arrow-in-right me-1"></i> Se connecter
                     </Link>
                   </li>
                 </>

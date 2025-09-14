@@ -69,3 +69,8 @@ LIMIT 10;
 
 -- Select table product
 select * from product;
+--- Schéma public au cas où
+-- CREATE SCHEMA IF NOT EXISTS public;
+SELECT * FROM public.users;
+--- Compte le nombre d'utilisateurs
+SELECT count(*) FROM ventevetements.users;
