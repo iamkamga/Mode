@@ -1,6 +1,5 @@
-// src/AddProduct.jsx
 import React, { useRef, useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AdminHeader from "./Layouts/AdminHeader";
 
 const API = process.env.REACT_APP_API_URL;
@@ -10,12 +9,9 @@ async function logout() {
   window.location.href = "/admin/login";
 }
 
-/**
- * Page: Ajouter un produit
- */
 export default function AddProduct() {
   const fileRef = useRef(null); // couverture
-  const imagesRef = useRef(null); // carrousel (nouveau)
+  const imagesRef = useRef(null); // carrousel
 
   const [form, setForm] = useState({
     name: "",
@@ -29,13 +25,14 @@ export default function AddProduct() {
     gender: "Homme",
     promo: false,
     active: true,
-    image: null, // couverture (1 fichier)
-    images: [], // carrousel (plusieurs fichiers) ← AJOUT
+
+    image: null, // couverture
+    images: [], // carrousel
   });
 
   const [errors, setErrors] = useState({});
   const [preview, setPreview] = useState(null); // aperçu couverture
-  const [imagesPreview, setImagesPreview] = useState([]); // aperçus carrousel (nouveau)
+  const [imagesPreview, setImagesPreview] = useState([]); // aperçus carrousel
 
   const [submitting, setSubmitting] = useState(false);
   const [prenom, setPrenom] = useState("Admin");
@@ -68,14 +65,7 @@ export default function AddProduct() {
     }
 
     if (type === "file") {
-      // --- ANCIEN (écrasait la couverture pour 'images') ---
-      // const file = files?.[0] || null;
-      // setForm((f) => ({ ...f, image: file }));
-      // if (preview) URL.revokeObjectURL(preview);
-      // setPreview(file ? URL.createObjectURL(file) : null);
-      // return;
-
-      // --- NOUVEAU: distinguer "image" vs "images" ---
+      // --- distinguer "image" vs "images" ---
       if (name === "image") {
         const file = files?.[0] || null;
         setForm((f) => ({ ...f, image: file }));
@@ -83,13 +73,29 @@ export default function AddProduct() {
         setPreview(file ? URL.createObjectURL(file) : null);
         return;
       }
-      if (name === "images") {
-        const list = Array.from(files || []);
-        setForm((f) => ({ ...f, images: list }));
 
-        // régénère les previews multiples
-        imagesPreview.forEach((u) => URL.revokeObjectURL(u));
-        setImagesPreview(list.map((f) => URL.createObjectURL(f)));
+      if (name === "images") {
+        // const list = Array.from(files || []);
+        // const filesArr = Array.from(files || []);
+        // setForm((f) => ({ ...f, images: list }));
+        // setImagesPreview((old) => {
+        //   old.forEach((u) => URL.revokeObjectURL(u));
+        //   return filesArr.map((f) => URL.createObjectURL(f));
+        // });
+
+        // on ACCUMULE les fichiers sélectionnés
+        const newlyPicked = Array.from(files || []);
+        setForm((f) => ({
+          ...f,
+          images: [...(f.images || []), ...newlyPicked],
+        }));
+        setImagesPreview((old) => [
+          ...old,
+          ...newlyPicked.map((f) => URL.createObjectURL(f)),
+        ]);
+
+        // reset la value de l'input pour permettre de re-sélectionner les mêmes fichiers
+        if (imagesRef.current) imagesRef.current.value = "";
         return;
       }
     }
@@ -124,6 +130,21 @@ export default function AddProduct() {
     return Object.keys(e).length === 0;
   };
 
+  // Retirer une image du carrousel
+  const removeCarouselImage = (index) => {
+    setForm((f) => {
+      const next = [...f.images];
+      next.splice(index, 1);
+      return { ...f, images: next };
+    });
+    setImagesPreview((prev) => {
+      const next = [...prev];
+      const [removed] = next.splice(index, 1);
+      if (removed) URL.revokeObjectURL(removed);
+      return next;
+    });
+  };
+
   // Utilisée dans handleSubmit
   const buildFormData = () => {
     const fd = new FormData();
@@ -143,7 +164,7 @@ export default function AddProduct() {
       fd.append("image", form.image, form.image.name);
     }
 
-    // AJOUT: les fichiers du carrousel (même clé "images")
+    // fichiers du carrousel (même clé "images")
     for (const f of form.images || []) {
       fd.append("images", f, f.name);
     }
@@ -171,12 +192,12 @@ export default function AddProduct() {
         credentials: "include", // pour la session
       });
 
+      const data = await res.json().catch(() => ({})); // lecture unique
+
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `Erreur ${res.status}`);
+        throw new Error(data.error || `Erreur ${res.status}`);
       }
 
-      await res.json();
       alert("Produit ajouté avec succès !");
       navigate("/admin/dashboard");
     } catch (err) {
@@ -201,20 +222,17 @@ export default function AddProduct() {
       promo: false,
       active: true,
       image: null,
-      images: [], // ← AJOUT: réinitialiser aussi les images multiples
+      images: [], // reset aussi le carrousel
     });
     setErrors({});
 
     if (preview) URL.revokeObjectURL(preview);
     setPreview(null);
 
-    // --- ANCIEN: ne réinitialisait que la couverture ---
-    // if (fileRef.current) fileRef.current.value = "";
-
-    // --- NOUVEAU: on vide les deux inputs + on libère les previews multiples ---
-    if (fileRef.current) fileRef.current.value = "";
     imagesPreview.forEach((u) => URL.revokeObjectURL(u));
     setImagesPreview([]);
+
+    if (fileRef.current) fileRef.current.value = "";
     if (imagesRef.current) imagesRef.current.value = "";
   };
 
@@ -245,6 +263,9 @@ export default function AddProduct() {
             <a href="/admin/dashboard" className="btn btn-outline-secondary">
               Annuler
             </a>
+            <Link className="btn btn-outline-primary" to="/admin/dashboard">
+              ← Retour Tableau de bord
+            </Link>
           </div>
         </div>
 
@@ -294,6 +315,7 @@ export default function AddProduct() {
                     <label className="form-label">
                       Images (carrousel) — 3 à 4 conseillées
                     </label>
+                    {/* //ref={imagesRef}  */}
                     <input
                       ref={imagesRef}
                       type="file"
@@ -303,20 +325,52 @@ export default function AddProduct() {
                       multiple
                       onChange={handleChange}
                     />
+
                     {imagesPreview.length > 0 && (
-                      <div className="mt-3 d-flex gap-2 flex-wrap">
-                        {imagesPreview.map((src, i) => (
-                          <img
+                      <div className="d-flex flex-wrap gap-2 mt-2">
+                        {imagesPreview.map((imgUrl, i) => (
+                          <div
                             key={i}
-                            src={src}
-                            alt={`preview-${i}`}
                             style={{
+                              position: "relative",
                               width: 90,
                               height: 90,
-                              objectFit: "cover",
-                              borderRadius: 8,
+                              borderRadius: 6,
+                              overflow: "hidden",
                             }}
-                          />
+                          >
+                            <img
+                              src={imgUrl}
+                              alt={`preview-${i}`}
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "cover",
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeCarouselImage(i)}
+                              title="Supprimer"
+                              aria-label="Supprimer"
+                              style={{
+                                position: "absolute",
+                                top: 2,
+                                right: 2,
+                                width: 22,
+                                height: 22,
+                                lineHeight: "18px",
+                                borderRadius: "50%",
+                                border: "none",
+                                cursor: "pointer",
+                                background: "rgba(0,0,0,0.6)",
+                                color: "#fff",
+                                fontWeight: 700,
+                              }}
+                            >
+                              ×
+                            </button>
+                          </div>
                         ))}
                       </div>
                     )}

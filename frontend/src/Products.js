@@ -22,6 +22,15 @@ const norm = (s) =>
     .trim();
 
 export default function Products() {
+  //recupere le prenom depuis le backend pour le passer dans header
+  const [prenom, setPrenom] = useState(null);
+  useEffect(() => {
+    fetch(`${API}/auth/me`, { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => d?.ok && d.prenom && setPrenom(d.prenom))
+      .catch(() => {});
+  }, []);
+
   // --------- Produits / chargement ----------
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -48,7 +57,14 @@ export default function Products() {
 
   // --------- Constantes UI ----------
   const ALL_SIZES = ["XS", "S", "M", "L", "XL", "2XL"];
-  const ALL_CATEGORIES = ["T-Shirt", "Chemise", "Robe", "Pantalon", "Short", "Souliers"];
+  const ALL_CATEGORIES = [
+    "T-Shirt",
+    "Chemise",
+    "Robe",
+    "Pantalon",
+    "Short",
+    "Souliers",
+  ];
   const COLOR_LABELS = [
     { key: "bleu", cls: "bg-primary" },
     { key: "jaune", cls: "bg-warning" },
@@ -121,7 +137,11 @@ export default function Products() {
           const g = String(p.gender || "").toLowerCase();
           const g2 = g === "women" ? "femme" : g === "men" ? "homme" : g;
 
-          const sizes = Array.isArray(p.sizes) ? p.sizes : p.size ? [p.size] : [];
+          const sizes = Array.isArray(p.sizes)
+            ? p.sizes
+            : p.size
+            ? [p.size]
+            : [];
 
           return {
             id: p.id,
@@ -276,7 +296,7 @@ export default function Products() {
 
   return (
     <div>
-      <Header />
+      <Header prenom={prenom ?? "Invité"} />
 
       <main className="container-xxl my-4 products-page">
         <div className="row g-4">
@@ -310,7 +330,11 @@ export default function Products() {
               {/* Genre */}
               <div className="mb-4">
                 <div className="filter-label">GENRE</div>
-                <div className="mt-2 segmented" role="tablist" aria-label="Genre">
+                <div
+                  className="mt-2 segmented"
+                  role="tablist"
+                  aria-label="Genre"
+                >
                   <button
                     type="button"
                     className={"seg-btn " + (gender === "" ? "active" : "")}
@@ -321,7 +345,9 @@ export default function Products() {
                   </button>
                   <button
                     type="button"
-                    className={"seg-btn " + (gender === "femme" ? "active" : "")}
+                    className={
+                      "seg-btn " + (gender === "femme" ? "active" : "")
+                    }
                     onClick={() => setGender("femme")}
                     role="tab"
                   >
@@ -329,7 +355,9 @@ export default function Products() {
                   </button>
                   <button
                     type="button"
-                    className={"seg-btn " + (gender === "homme" ? "active" : "")}
+                    className={
+                      "seg-btn " + (gender === "homme" ? "active" : "")
+                    }
                     onClick={() => setGender("homme")}
                     role="tab"
                   >
@@ -368,7 +396,9 @@ export default function Products() {
                     return (
                       <span
                         key={key}
-                        className={"color-swatch " + cls + (on ? " active" : "")}
+                        className={
+                          "color-swatch " + cls + (on ? " active" : "")
+                        }
                         onClick={() => toggleColor(key)}
                         role="button"
                         aria-label={`Couleur ${key}`}
@@ -434,7 +464,10 @@ export default function Products() {
                     value={priceMin}
                     onChange={(e) =>
                       setPriceMin(
-                        Math.min(Number(e.target.value) || minPrice, priceMax - 1)
+                        Math.min(
+                          Number(e.target.value) || minPrice,
+                          priceMax - 1
+                        )
                       )
                     }
                   />
@@ -448,7 +481,10 @@ export default function Products() {
                     value={priceMax}
                     onChange={(e) =>
                       setPriceMax(
-                        Math.max(Number(e.target.value) || maxPrice, priceMin + 1)
+                        Math.max(
+                          Number(e.target.value) || maxPrice,
+                          priceMin + 1
+                        )
                       )
                     }
                   />
@@ -467,7 +503,9 @@ export default function Products() {
           {/* ===== Colonne produits ===== */}
           <section className="col-12 col-lg-9">
             <div className="listing-head mb-4">
-              <div className="crumb small text-muted">Collection – CasaMode</div>
+              <div className="crumb small text-muted">
+                Collection – CasaMode
+              </div>
               <h2 className="list-title">NOS ARTICLES</h2>
 
               <div className="top-search d-inline-flex align-items-center px-3">
@@ -538,7 +576,9 @@ export default function Products() {
                                 <button
                                   key={`${p.id}-${s}`}
                                   type="button"
-                                  className={"size-chip " + (active ? "active" : "")}
+                                  className={
+                                    "size-chip " + (active ? "active" : "")
+                                  }
                                   onClick={() =>
                                     setPickedSize((m) => ({ ...m, [p.id]: s }))
                                   }
@@ -566,7 +606,11 @@ export default function Products() {
             </div>
 
             {/* Modale produit */}
-            <ProductModal show={show} handleClose={handleClose} product={selectedProduct} />
+            <ProductModal
+              show={show}
+              handleClose={handleClose}
+              product={selectedProduct}
+            />
           </section>
         </div>
 

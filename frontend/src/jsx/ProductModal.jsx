@@ -7,7 +7,6 @@ import { useUserName } from "../hooks/useUserName.js";
 // import axios from "../api"; // <- optionnel si tu crées un wrapper qui force withCredentials
 import axios from "axios";
 
-/* (gardé pour compat si besoin ailleurs) */
 const API =
   (process.env.REACT_APP_API && process.env.REACT_APP_API.trim()) ||
   "http://localhost:5000";
@@ -22,18 +21,18 @@ const COLOR_OPTIONS = [
 ];
 
 export default function ProductModal({ show, handleClose, product }) {
-  /* --- état UI --- */
+  // UI
   const [selectedColor, setSelectedColor] = useState(null);
   const [selectedSize, setSelectedSize] = useState(null);
 
-  /* --- wishlist --- */
+  // wishlist
   const productWishlistContext = useContext(ProductWishlistContext);
   const { prenom } = useUserName(); // conservé si tu l’utilises dans le header par ex.
   const wishlist = productWishlistContext.data;
   const isInWishlist =
     !!product && wishlist.some((item) => item.id === product.id);
 
-  /* --- avis --- */
+  // avis
   const [reviews, setReviews] = useState([]);
   const [avg, setAvg] = useState(0);
   const [count, setCount] = useState(0);
@@ -43,16 +42,111 @@ export default function ProductModal({ show, handleClose, product }) {
   const [message, setMessage] = useState("");
   const [alreadyReviewed, setAlreadyReviewed] = useState(false);
 
-  /* --- (NOUVEAU) état d’auth issu de /auth/me --- */
-  const [auth, setAuth] = useState({ ok: false, prenom: null });
+  // auth via /auth/me
+  const [auth, setAuth] = useState({
+    ok: false,
+    prenom: null,
+    role: null,
+    user_id: null,
+    email: null,
+  });
 
-  /* Reset selects quand on rouvre la modale */
+  // reset quand on ouvre
   useEffect(() => {
     if (show) {
       setSelectedColor(null);
       setSelectedSize(null);
     }
   }, [product, show]);
+
+  // vérifier la session quand la modale s’ouvre
+  useEffect(() => {
+    if (!show) return;
+    (async () => {
+      try {
+        // const r = await fetch("/auth/me", { credentials: "include" });
+        const r = await fetch(`${API}/auth/me`, { credentials: "include" }); // ← même base d’URL que le reste du site
+        const d = await r.json();
+        setAuth({
+          ok: !!d.ok,
+          prenom: d.prenom || null,
+          role: d.role || null,
+          user_id: d.user_id ?? null,
+          email: d.email ?? null,
+        });
+      } catch {
+        setAuth({
+          ok: false,
+          prenom: null,
+          role: null,
+          user_id: null,
+          email: null,
+        });
+      }
+    })();
+  }, [show]);
+
+  const computeAvg = (list) => {
+    if (!Array.isArray(list) || list.length === 0) return 0;
+    const sum = list.reduce((s, r) => s + (Number(r.rating ?? r.note) || 0), 0);
+    return sum / list.length;
+  };
+
+  // charger avis
+  useEffect(() => {
+    if (!product || !show) return;
+
+    (async () => {
+      try {
+        const { data } = await axios.get(
+          `${API}/api/products/${product.id}/reviews`,
+          {
+            withCredentials: true,
+          }
+        );
+
+        const list = Array.isArray(data?.reviews)
+          ? data.reviews
+          : Array.isArray(data)
+          ? data
+          : [];
+
+        const apiAvg =
+          typeof data?.avg_rating === "number" ? data.avg_rating : null;
+        const apiCount = Number.isFinite(data?.count)
+          ? data.count
+          : Number.isFinite(data?.total)
+          ? data.total
+          : list.length;
+
+        setReviews(list);
+        setAvg(apiAvg ?? computeAvg(list));
+        setCount(apiCount);
+
+        // setAlreadyReviewed(!!auth.prenom && list.some((r) => r?.auteur?.prenom === auth.prenom));
+        setAlreadyReviewed(
+          auth.ok &&
+            list.some((r) => {
+              const a = r?.auteur || {};
+              if (a.id != null && auth.user_id != null)
+                return a.id === auth.user_id;
+              if (a.email && auth.email)
+                return (
+                  String(a.email).toLowerCase() ===
+                  String(auth.email).toLowerCase()
+                );
+              return false;
+            })
+        );
+      } catch (e) {
+        console.error(e);
+        setReviews([]);
+        setAvg(0);
+        setCount(0);
+        setAlreadyReviewed(false);
+      }
+    })();
+  }, [product, show, auth.ok, auth.user_id, auth.email]);
 
   /* Vérifier la session quand la modale s’ouvre */
   useEffect(() => {
@@ -71,12 +165,6 @@ export default function ProductModal({ show, handleClose, product }) {
       }
     })();
   }, [show]);
-
-  const computeAvg = (list) => {
-    if (!Array.isArray(list) || list.length === 0) return 0;
-    const sum = list.reduce((s, r) => s + (Number(r.rating ?? r.note) || 0), 0);
-    return sum / list.length;
-  };
 
   /* Charger les avis à l’ouverture */
   useEffect(() => {
@@ -127,6 +215,7 @@ export default function ProductModal({ show, handleClose, product }) {
 
   /* Sortie rapide si pas de produit */
   if (!show || !product) return null;
+
   const images = Array.isArray(product.images)
     ? product.images.filter(Boolean)
     : [];
@@ -167,6 +256,7 @@ export default function ProductModal({ show, handleClose, product }) {
 
   /* Wishlist : on exige l’auth côté session (cookie) */
   const handleClickSaved = (item) => {
+    // → On prévient juste et on n’ajoute pas
     if (!auth.ok) {
       alert(
         "Vous devez être connecté pour ajouter cet article à votre wishlist!"
@@ -178,6 +268,18 @@ export default function ProductModal({ show, handleClose, product }) {
   };
 
   /* Soumettre un avis */
+
+  // ---- Galerie d’images ----
+  const title = product.title || product.name || "";
+  const price = product.price != null ? Number(product.price) : null;
+  const rawImages = Array.isArray(product.images)
+    ? product.images.filter(Boolean)
+    : [];
+  const cover = product.image_url || product.img || rawImages[0] || null;
+  const others = rawImages.filter((u) => u && u !== cover);
+  const gallery = [...new Set([cover, ...others].filter(Boolean))];
+
+  // envoyer un avis
   const handleSubmitReview = async (e) => {
     e.preventDefault();
     setMessage("");
@@ -195,20 +297,24 @@ export default function ProductModal({ show, handleClose, product }) {
       setSubmitting(true);
       // await axios.post(`${API}/api/products/${product.id}/reviews`, { rating, comment });
       await axios.post(
-        `/api/products/${product.id}/reviews`,
+        `${API}/api/products/${product.id}/reviews`,
         { rating, comment },
-        { withCredentials: true } // <- cookies !
+        { withCredentials: true }
       );
 
       setMessage("Avis enregistré.");
       setAlreadyReviewed(true);
 
       // recharge proprement la liste des avis
-      const { data } = await axios.get(`/api/products/${product.id}/reviews`, {
-        withCredentials: true,
-      });
+      const { data } = await axios.get(
+        `${API}/api/products/${product.id}/reviews`,
+        {
+          withCredentials: true,
+        }
+      );
       const list = Array.isArray(data?.reviews) ? data.reviews : [];
       setReviews(list);
+
       setAvg(
         typeof data?.avg_rating === "number"
           ? data.avg_rating
@@ -244,27 +350,47 @@ export default function ProductModal({ show, handleClose, product }) {
       />
     ));
 
+  const canReview = auth.ok && auth.role !== "admin";
+
   return (
     <Modal show={show} onHide={handleClose} centered>
       <Modal.Header closeButton>
-        <Modal.Title>{product.title}</Modal.Title>
+        <Modal.Title>{title}</Modal.Title>
       </Modal.Header>
 
       <Modal.Body>
-        {imageSrc && (
-          <div className="mb-3">
-            <img
-              src={imageSrc}
-              alt={product.title}
-              className="d-block w-100"
-              style={{ maxHeight: "400px", objectFit: "cover" }}
-            />
-          </div>
+        {/* ----- CARROUSEL / IMAGE ----- */}
+        {gallery.length > 1 ? (
+          <Carousel interval={null} className="mb-3">
+            {gallery.slice(0, 4).map((src, i) => (
+              <Carousel.Item key={src + i}>
+                <img
+                  className="d-block w-100"
+                  src={src}
+                  alt={`Image ${i + 1}`}
+                  style={{ maxHeight: "420px", objectFit: "cover" }}
+                  loading="lazy"
+                />
+              </Carousel.Item>
+            ))}
+          </Carousel>
+        ) : (
+          gallery[0] && (
+            <div className="mb-3">
+              <img
+                src={gallery[0]}
+                alt={title}
+                className="d-block w-100"
+                style={{ maxHeight: "420px", objectFit: "cover" }}
+                loading="lazy"
+              />
+            </div>
+          )
         )}
 
         <p>{product.tag}</p>
         <p>
-          <strong>{product.price}$</strong>
+          <strong>{price != null ? `${price}$` : ""}</strong>
         </p>
 
         {/* Couleur */}
@@ -309,8 +435,13 @@ export default function ProductModal({ show, handleClose, product }) {
             type="button"
             className="btn-heart"
             onClick={() => handleClickSaved(product)}
+            aria-disabled={!auth.ok} // accessibilité
+            title={
+              !auth.ok
+                ? "Connectez-vous pour ajouter à la wishlist"
+                : "Ajouter à la wishlist"
+            }
           >
-            {/* <i className={`bi bi-heart-fill ms-3 heart-icon ${isInWishlist && prenom != null ? "active" : ""}`} /> */}
             <i
               className={`bi bi-heart-fill ms-3 heart-icon ${
                 isInWishlist && auth.ok ? "active" : ""
@@ -351,23 +482,21 @@ export default function ProductModal({ show, handleClose, product }) {
           )}
         </ul>
 
-        {/* Formulaire d'ajout d'avis */}
+        {/* Formulaire d'avis */}
         <div className="mt-3">
           <h6>Donner mon avis</h6>
 
-          {/* {!localStorage.getItem("prenom") && (<div className="alert alert-info">Authentification requise.</div>)} */}
           {!auth.ok && (
             <div className="alert alert-info">Authentification requise.</div>
           )}
 
-          {alreadyReviewed && (
+          {alreadyReviewed && auth.ok && (
             <div className="alert alert-secondary">
               Vous avez déjà laissé un avis pour ce produit.
             </div>
           )}
 
-          {/* {!alreadyReviewed && !!localStorage.getItem("prenom") && (...) } */}
-          {!alreadyReviewed && auth.ok && (
+          {!alreadyReviewed && canReview && (
             <form onSubmit={handleSubmitReview}>
               <div className="mb-2">
                 <label className="form-label">Note</label>
@@ -415,6 +544,11 @@ export default function ProductModal({ show, handleClose, product }) {
                 {submitting ? "Envoi..." : "Envoyer mon avis"}
               </button>
             </form>
+          )}
+          {auth.ok && auth.role === "admin" && (
+            <div className="alert alert-info">
+              Les comptes administrateur ne peuvent pas déposer d'avis.
+            </div>
           )}
         </div>
       </Modal.Body>

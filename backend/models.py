@@ -1,4 +1,5 @@
 
+from flask import json
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import func, UniqueConstraint
 
@@ -54,15 +55,33 @@ class Product(db.Model):
     promo       = db.Column(db.Boolean, nullable=False, default=False)
     active      = db.Column(db.Boolean, nullable=False, default=True)
     image_url   = db.Column(db.Text)
+    images_json = db.Column(db.Text)
     created_at  = db.Column(db.DateTime(timezone=True), server_default=func.now())
     updated_at  = db.Column(db.DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     # relation (ordre par position)
+
     images = db.relationship(
         "ProductImage",
         order_by="ProductImage.position",
         cascade="all, delete-orphan",
         backref="product"
     )
+
+    #images = db.relationship(
+        #"ProductImage",
+        #order_by="ProductImage.position",
+        #cascade="all, delete-orphan",
+        #backref="product"
+    #)
+
+    images = db.relationship(
+                "ProductImage",
+                backref="product",
+                cascade="all, delete-orphan",
+                order_by="ProductImage.position.asc()",
+                lazy="selectin",
+            )
+
 
     def to_dict(self):
         imgs = [pi.url for pi in (self.images or [])]
@@ -81,7 +100,9 @@ class Product(db.Model):
             "active": self.active,
             "image_url": self.image_url,
             # tableau d’images pour le carrousel
-            "images": imgs,
+            #"images": imgs,
+            #"images": (json.loads(self.images_json) if self.images_json else []),
+            "images": [img.url for img in self.images],
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

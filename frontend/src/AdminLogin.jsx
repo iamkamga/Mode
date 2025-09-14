@@ -1,46 +1,80 @@
-// src/AdminLogin.js
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-// const API = process.env.REACT_APP_API_URL;                 // ← on n'utilise plus cette variable
-import { jfetch } from "./api";                           // ← on passe par api.js
+
+const API =
+  (process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim()) ||
+  "http://localhost:5000";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", mot_de_passe: "" });
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(true); // ← évite le ping-pong
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  // Au montage : si déjà connecté admin → on va au dashboard (une seule fois)
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await fetch(`${API}/admin/auth/me`, {
+          credentials: "include",
+        });
+        const d = await r.json();
+        if (!alive) return;
+        if (d?.ok === true) {
+          navigate("/admin/dashboard", { replace: true });
+        }
+      } catch {
+        /* ignore */
+      } finally {
+        if (alive) setChecking(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [navigate]);
 
   const onSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
     try {
-      // const res = await fetch(`${API}/login`, {              // ← ANCIEN (provoquait undefined/login)
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   credentials: "include",
-      //   body: JSON.stringify(form),
-      // });
-      // const data = await res.json();
-      // if (!res.ok) throw new Error(data.error || "Email ou mot de passe invalide");
-
-      const data = await jfetch("/login", {                    // ← NOUVEAU (URL relative + cookies)
+      const res = await fetch(`${API}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify(form),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
 
-      if (data.role !== "admin") {
-        setError("Accès refusé : vous n'êtes pas administrateur.");
+      // Vérifie que la session ADMIN (admin_*) existe bien
+      const check = await fetch(`${API}/admin/auth/me`, {
+        credentials: "include",
+      });
+      const me = await check.json().catch(() => ({}));
+      if (!me?.ok) {
+        setError("Accès admin requis.");
         return;
       }
 
-      navigate("/admin/dashboard");
+      navigate("/admin/dashboard", { replace: true });
     } catch (err) {
       setError(err.message || "Connexion impossible.");
     }
   };
+  // Pendant la vérification initiale, ne rien rediriger/rendre de contradictoire
+  if (checking) {
+    return (
+      <div className="container py-5" style={{ maxWidth: 420 }}>
+        <h3 className="mb-3">Connexion administrateur</h3>
+        <div className="text-muted">Vérification de session…</div>
+      </div>
+    );
+  }
 
   return (
     <div className="container py-5" style={{ maxWidth: 420 }}>

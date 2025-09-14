@@ -46,7 +46,7 @@ export default function EditProduct() {
 
   // Header: prénom
   useEffect(() => {
-    fetch("/auth/me", { credentials: "include", cache: "no-store" })
+    fetch("/auth/me", { credentials: "include" })
       .then((r) => r.json())
       .then((d) => {
         if (d.ok && d.role === "admin" && d.prenom) setPrenom(d.prenom);

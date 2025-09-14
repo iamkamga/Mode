@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import "../css/AdminMessages.css";
 import logo from "../assets/logo.png";
+import { Link } from "react-router-dom";
 
 const API = "http://127.0.0.1:5000";
 const ADMIN_KEY = "dev-admin"; // dev only
@@ -166,6 +167,7 @@ export default function AdminMessages() {
           </div>
 
           <p className="muted">Clair/sombre auto, réponses en un clic.</p>
+        
         </div>
         <div className="hdr-actions">
           <button
@@ -178,6 +180,7 @@ export default function AdminMessages() {
           <button className="btn btn-refresh" onClick={load} title="Rafraîchir">
             ↻
           </button>
+          <Link className="btn btn-outline-primary" to="/admin/dashboard">← Retour Tableau de bord</Link>
         </div>
       </div>
 
