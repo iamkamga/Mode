@@ -1,29 +1,27 @@
 import { Link } from "react-router-dom";
-import React, { useEffect, useState } from "react";
 import "../css/style.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "bootstrap/dist/css/bootstrap.min.css";
+import { useUserName } from "../hooks/useUserName";
 
 export default function Header() {
-  const [prenom, setPrenom] = useState(null);
+  const { prenom, loading } = useUserName();
 
-  useEffect(() => {
-    const storedPrenom = localStorage.getItem("prenom");
-    if (storedPrenom) {
-      setPrenom(storedPrenom);
-    }
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem("prenom");
+  const handleLogout = async () => {
+    await fetch("/logout", {
+      method: "POST",
+      credentials: "include",
+    });
     window.location.reload();
   };
+
+  if (loading) return null;
 
   {
     /* HEADER */
   }
   return (
-    <header className="container-fluid header">
+    <header className="header sticky-top ">
       <div className="d-flex justify-content-between align-items-center">
         <div className="align-items-center mt-3">
           <Link to="/home">

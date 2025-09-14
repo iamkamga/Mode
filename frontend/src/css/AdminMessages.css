@@ -13,21 +13,6 @@
 }
 
 /* Si l’utilisateur préfère sombre (auto) */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0c10;
-    --surface: #111217;
-    --card: #151822;
-    --muted: #9aa3b2;
-    --text: #61666b;
-    --accent: #5b9cff;
-    --ok: #15c27a;
-    --new: #ecf0f5;
-    --outline: #232634;
-    --row: #0f1220;
-    --shadow: 0 10px 30px rgb(0 0 0 / 0.35);
-  }
-}
 
 /* Forçage manuel via data-theme (toggle) */
 :root[data-theme="light"] {

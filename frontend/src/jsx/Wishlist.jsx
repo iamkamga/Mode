@@ -6,13 +6,16 @@ import ProductsGridWishlist from "./ProductsGridWishlist.jsx";
 import ProductModal from "./ProductModal.jsx";
 import { useUserName } from "../hooks/useUserName.js";
 import { useProductsGrid } from "../hooks/useProductsGrid.js";
-import { products } from "../data/productsData";
 import Header from "../Layouts/Header.js";
 import Footer from "../Layouts/Footer.js";
 
 export default function Wishlist() {
-  const { prenom } = useUserName();
-  const { show, handleClose, selectedProduct } = useProductsGrid(products);
+  const { prenom, loading } = useUserName();
+  const { show, handleClose, selectedProduct } = useProductsGrid();
+
+  if (loading) {
+    return <p className="text-center">Chargement...</p>;
+  }
 
   return (
     <div>

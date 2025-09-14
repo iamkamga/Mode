@@ -1,10 +1,12 @@
 import React, { useEffect, useState, useCallback } from "react";
 import AdminHeader from "./Layouts/AdminHeader";
+import { jfetch } from "./api";
 
-const API = process.env.REACT_APP_API_URL;
+//const API = process.env.REACT_APP_API_URL;
 
 async function logout() {
-  await fetch(`${API}/logout`, { method: "POST", credentials: "include" });
+  //await fetch(`${API}/logout`, { method: "POST", credentials: "include" });
+  await jfetch("/logout", { method: "POST" });
   window.location.href = "/admin/login";
 }
 
@@ -15,7 +17,8 @@ function StatCard({ title, value, subtitle }) {
       <div className="card shadow-sm mb-3">
         <div className="card-body">
           <div className="fs-6 text-muted">{title}</div>
-          <div className="fs-3 fw-semibold">{value}</div>
+          { /* <div className="fs-3 fw-semibold">{value}</div> */}
+          <div className="fs-3 fw-semibold">{value ?? "—"}</div>
           {subtitle && <div className="text-muted small">{subtitle}</div>}
         </div>
       </div>
@@ -223,10 +226,17 @@ export default function AdminDashboard() {
   // ------ NEW: prénom pour le header ------
   const [prenom, setPrenom] = useState("Admin");
   useEffect(() => {
-    fetch(`${API}/auth/me`, { credentials: "include" })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.ok && d.role === "admin" && d.prenom) setPrenom(d.prenom);
+    //fetch(`${API}/auth/me`, { credentials: "include" })
+    //jfetch("/auth/me")
+      //.then((r) => r.json())
+      //.then((d) => {
+        //if (d.ok && d.role === "admin" && d.prenom) setPrenom(d.prenom);
+      //})
+      //.catch(() => {});
+
+      jfetch("/auth/me")
+        .then((d) => {
+          if (d.ok && d.role === "admin" && d.prenom) setPrenom(d.prenom);
       })
       .catch(() => {});
   }, []);
@@ -234,10 +244,15 @@ export default function AdminDashboard() {
 
   // Charge les stats (réutilisable après suppression)
   const loadStats = useCallback(() => {
-    fetch(`${API}/admin/stats`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setStats)
-      .catch(() => setStats(null));
+    //fetch(`${API}/admin/stats`, { credentials: "include" })
+    //jfetch("/admin/stats")
+      //.then((r) => (r.ok ? r.json() : Promise.reject()))
+      //.then(setStats)
+      //.catch(() => setStats(null));
+
+    jfetch("/admin/stats")
+    .then(setStats)
+    .catch(() => setStats(null));
   }, []);
 
   useEffect(() => {
@@ -252,8 +267,9 @@ export default function AdminDashboard() {
     });
 
     setLoading(true);
-    fetch(`${API}/admin/products?${params.toString()}`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+    //fetch(`${API}/admin/products?${params.toString()}`, { credentials: "include" })
+          //.then((r) => (r.ok ? r.json() : Promise.reject(r)))
+    jfetch(`/admin/products?${params.toString()}`)
       .then((data) =>
         setList({
           items: data.items ?? data,
@@ -276,14 +292,16 @@ export default function AdminDashboard() {
   // Suppression avec confirmation + refresh liste & stats
   const handleDelete = async (id) => {
     try {
-      const res = await fetch(`${API}/admin/products/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Erreur de suppression");
-      }
+      //const res = await fetch(`${API}/admin/products/${id}`, {
+        //method: "DELETE",
+        //credentials: "include",
+      //});
+      //if (!res.ok) {
+        //const err = await res.json().catch(() => ({}));
+        //throw new Error(err.error || "Erreur de suppression");
+      //}
+
+      await jfetch(`/admin/products/${id}`, { method: "DELETE" });
       alert("Produit supprimé ✅");
       // recharge la page courante de la liste
       setQuery((q) => ({ ...q }));
@@ -311,7 +329,8 @@ export default function AdminDashboard() {
 
         {/* Cartes KPI */}
         <div className="row">
-          <StatCard title="Produits en stock" value={stats?.total_products ?? "—"} />
+          {/* <StatCard title="Produits en stock" value={stats?.total_products ?? "—"} /> */}
+          <StatCard title="Produits en stock" value={stats?.in_stock ?? "—"} />
           <StatCard title="Ruptures (≤5)" value={stats?.low_stock ?? "—"} />
           <StatCard title="Actifs" value={stats?.active_products ?? "—"} />
           <StatCard title="Promotions" value={stats?.promo_products ?? "—"} />

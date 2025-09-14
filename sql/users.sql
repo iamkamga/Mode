@@ -54,6 +54,15 @@ CREATE INDEX IF NOT EXISTS idx_contact_messages_created_at
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS ventevetements.wishlist (
+  user_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  added_at TIMESTAMPTZ DEFAULT NOW(),
+
+  PRIMARY KEY (user_id, product_id),
+  FOREIGN KEY (user_id) REFERENCES ventevetements.users(id),
+  FOREIGN KEY (product_id) REFERENCES ventevetements.product(id)
+);
 
 COMMIT;
 select * from users;

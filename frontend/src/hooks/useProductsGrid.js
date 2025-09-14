@@ -1,6 +1,24 @@
 import { useState, useEffect, useMemo } from "react";
 
-export function useProductsGrid(products) {
+export function useProductsGrid() {
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    fetch("http://localhost:5000/wishlist")
+      .then((res) => res.json())
+      .then((json) => {
+        if (Array.isArray(json.wishlist)) {
+          setProducts(json.wishlist);
+        } else {
+          console.warn("Format inattendu :", json);
+          setProducts([]);
+        }
+      })
+      .catch((err) =>
+        console.error("Erreur lors du chargement de la wishlist", err)
+      );
+  }, []);
+
   // ================== Recherche & Genre ==================
   const [search, setSearch] = useState("");
   const [searchTriggered, setSearchTriggered] = useState(false);

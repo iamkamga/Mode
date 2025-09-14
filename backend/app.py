@@ -1,6 +1,8 @@
 import os, smtplib  
 from flask import Flask, request, jsonify, send_from_directory, session, send_from_directory, url_for
 from flask_cors import CORS
+from flask import make_response
+from models import Wishlist;
 from datetime import datetime
 from decimal import Decimal
 from sqlalchemy import text
@@ -8,7 +10,7 @@ from config import (
     SQLALCHEMY_DATABASE_URI, SQLALCHEMY_TRACK_MODIFICATIONS, SECRET_KEY,
     UPLOAD_FOLDER, ALLOWED_EXTENSIONS 
 )
-from models import db, User, Product, ContactMessage
+from models import ProductImage, db, User, Product, ContactMessage, Review
 import bcrypt
 from werkzeug.utils import secure_filename
 from email.message import EmailMessage
@@ -37,6 +39,7 @@ CORS(app, supports_credentials=True)
 ALLOWED_SUBJECTS = {"Information", "Réclamation","Aide","Autre"}
 VALID_STATUSES = {"nouveau", "lu", "traite"}
 ADMIN_KEY = os.getenv("ADMIN_KEY", "dev-admin")
+
 
 # Session (1h d'inactivité)
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=1)
@@ -216,7 +219,11 @@ def login():
 @app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
-    return jsonify({"message": "Déconnexion réussie"}), 200
+    response = make_response(jsonify({"message": "Déconnexion réussie"}), 200)
+    response.set_cookie("session", "", expires=0, path="/")  # ← force l'expiration
+    return response
+
+
 
 @app.route("/reset-password", methods=["POST"])
 def reset_password():
@@ -239,7 +246,6 @@ def reset_password():
     db.session.commit()
 
     return jsonify({"message": "Mot de passe réinitialisé avec succès."}), 200
-
 
 # Servir les images uploadées
 @app.route("/uploads/<path:filename>")
@@ -293,6 +299,18 @@ def create_product():
         )
 
         db.session.add(product)
+        #db.session.commit()
+        db.session.flush()   # pour avoir product.id
+
+        # --- images multiples (carrousel) ---
+        multi = request.files.getlist("images")  # <input name="images" multiple>
+        for idx, f in enumerate(multi):
+            if f and allowed_file(f.filename):
+                fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(f.filename)
+                f.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
+                url = url_for("uploads", filename=fname, _external=True)
+                db.session.add(ProductImage(product_id=product.id, url=url, position=idx))
+        
         db.session.commit()
 
         return jsonify({"product": product.to_dict()}), 201
@@ -551,6 +569,15 @@ def product_resource(pid):
                 file.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
                 p.image_url = url_for("uploads", filename=fname, _external=True)
 
+            multi = request.files.getlist("images")
+            start_pos = (p.images[-1].position + 1) if p.images else 0
+            for i, f in enumerate(multi):
+                if f and allowed_file(f.filename):
+                    fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(f.filename)
+                    f.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
+                    url = url_for("uploads", filename=fname, _external=True)
+                    db.session.add(ProductImage(product_id=p.id, url=url, position=start_pos + i))
+
             db.session.commit()
             return jsonify({"product": p.to_dict()}), 200
 
@@ -636,8 +663,120 @@ def public_products():
                      .order_by(Product.created_at.desc())
     return jsonify([p.to_dict() for p in q]), 200
 
+#-----------------------Route pour recuperer un avi sur un article--------------------
 
+@app.get("/api/products/<int:pid>/reviews")
+def get_product_reviews(pid: int):
+    # vérifier que le produit existe (optionnel)
+    if not db.session.get(Product, pid):
+        return jsonify({"error": "Produit introuvable."}), 404
 
+    q = Review.query.filter_by(product_id=pid).order_by(Review.created_at.desc())
+    reviews = q.all()
+
+    avg = db.session.query(func.avg(Review.rating)).filter(Review.product_id == pid).scalar() or 0
+    count = db.session.query(func.count(Review.id)).filter(Review.product_id == pid).scalar() or 0
+
+    return jsonify({
+        "reviews": [r.to_dict() for r in reviews],
+        "avg_rating": float(avg),
+        "count": int(count),
+    }), 200
+
+#-----------------------Route pour donner un avi sur un article--------------------
+@app.post("/api/products/<int:pid>/reviews")
+def post_product_review(pid: int):
+    # l’utilisateur doit être connecté (via session Flask)
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify({"error": "Authentification requise."}), 401
+
+    product = db.session.get(Product, pid)
+    if not product:
+        return jsonify({"error": "Produit introuvable."}), 404
+
+    data = request.get_json(silent=True) or {}
+    try:
+        rating = int(data.get("rating", 0))
+    except Exception:
+        rating = 0
+    comment = (data.get("comment") or "").strip()
+
+    if rating < 1 or rating > 5:
+        return jsonify({"error": "La note doit être entre 1 et 5."}), 400
+    if len(comment) < 10:
+        return jsonify({"error": "Le commentaire doit contenir au moins 10 caractères."}), 400
+
+    # un seul avis par user et par produit
+    exists = Review.query.filter_by(product_id=pid, user_id=user_id).first()
+    if exists:
+        return jsonify({"error": "Avis déjà déposé pour ce produit."}), 409
+
+    try:
+        r = Review(product_id=pid, user_id=user_id, rating=rating, comment=comment)
+        db.session.add(r)
+        db.session.commit()
+        return jsonify({"message": "Avis enregistré."}), 201
+    except Exception as e:
+        db.session.rollback()
+        print("ERR post_product_review:", e)
+        return jsonify({"error": "Erreur serveur."}), 500
+    
+# ------------------------- Wishlist --------------------------
+
+@app.route("/wishlist", methods=["GET"])
+def get_wishlist():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify({"wishlist": []})
+
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"wishlist": []})
+
+    return jsonify({
+        "user_id": user.id,
+        "email": user.email,
+        "wishlist": [entry.to_dict() for entry in user.wishlist_items]
+    })
+
+@app.route("/wishlist/add", methods=["POST"])
+def add_to_wishlist():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify({"error": "Non connecté"}), 401
+
+    data = request.get_json()
+    product_id = data.get("product_id")
+
+    if not product_id:
+        return jsonify({"error": "ID produit manquant"}), 400
+
+    new_entry = Wishlist(user_id=user_id, product_id=product_id)
+    db.session.add(new_entry)
+    db.session.commit()
+
+    return jsonify({"message": "Produit ajouté à la wishlist"})
+
+@app.route("/wishlist/remove", methods=["POST"])
+def remove_from_wishlist():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify({"error": "Non connecté"}), 401
+
+    data = request.get_json()
+    product_id = data.get("product_id")
+
+    if not product_id:
+        return jsonify({"error": "ID produit manquant"}), 400
+
+    entry = Wishlist.query.filter_by(user_id=user_id, product_id=product_id).first()
+    if entry:
+        db.session.delete(entry)
+        db.session.commit()
+        return jsonify({"message": "Produit retiré de la wishlist"}), 200
+    else:
+        return jsonify({"error": "Produit non trouvé dans la wishlist"}), 404
 
 
 if __name__ == "__main__":

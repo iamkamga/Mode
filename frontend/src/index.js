@@ -7,7 +7,9 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import { BrowserRouter } from "react-router-dom";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 import { WishListProvider } from "./contexts/ProductWishlistContext";
-
+import axios from "axios";
+// pour envoyer les cookies avec chaque requête axios
+axios.defaults.withCredentials = true;
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>

@@ -1,6 +1,5 @@
 import { useProductsGrid } from "../hooks/useProductsGrid.js";
-import { products } from "../data/productsData.js";
-import  ProductModal  from "./ProductModal.jsx";
+import ProductModal from "./ProductModal.jsx";
 import ProductWishlistContext from "../contexts/ProductWishlistContext.jsx";
 import { useContext } from "react";
 
@@ -15,7 +14,7 @@ export default function ProductsGrid() {
     show,
     selectedProduct,
     handleClose,
-  } = useProductsGrid(products);
+  } = useProductsGrid();
 
   {
     /* Grille produits */
