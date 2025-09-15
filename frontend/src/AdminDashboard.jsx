@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useCallback } from "react";
 import AdminHeader from "./Layouts/AdminHeader";
+import { jfetch } from "./api";
 
-const API = process.env.REACT_APP_API_URL;
-
+/* Déconnexion admin (session admin uniquement) */
 async function logout() {
-  await fetch(`${API}/logout`, { method: "POST", credentials: "include" });
+  await jfetch("/logout-admin", { method: "POST" });
   window.location.href = "/admin/login";
 }
 
@@ -15,7 +15,7 @@ function StatCard({ title, value, subtitle }) {
       <div className="card shadow-sm mb-3">
         <div className="card-body">
           <div className="fs-6 text-muted">{title}</div>
-          <div className="fs-3 fw-semibold">{value}</div>
+          <div className="fs-3 fw-semibold">{value ?? "—"}</div>
           {subtitle && <div className="text-muted small">{subtitle}</div>}
         </div>
       </div>
@@ -146,10 +146,7 @@ function ProductsTable({ query, setQuery, data, loading, onPage, onDelete }) {
                     </td>
                     <td className="text-end">
                       <div className="actions-cell">
-                        <a
-                          href={`/admin/products/${p.id}/edit`}
-                          className="btn btn-sm btn-outline-primary"
-                        >
+                        <a href={`/admin/products/${p.id}/edit`} className="btn btn-sm btn-outline-primary">
                           Modifier
                         </a>
                         <span className="vr divider" aria-hidden="true"></span>
@@ -220,31 +217,38 @@ export default function AdminDashboard() {
   const [list, setList] = useState({ items: [], page: 1, pages: 1, total: 0 });
   const [loading, setLoading] = useState(false);
 
-  // ------ NEW: prénom pour le header ------
+  // Prénom / vérification session admin
   const [prenom, setPrenom] = useState("Admin");
   useEffect(() => {
-    fetch(`${API}/auth/me`, { credentials: "include" })
-      .then((r) => r.json())
+    let alive = true;
+    jfetch("/admin/auth/me")
       .then((d) => {
-        if (d.ok && d.role === "admin" && d.prenom) setPrenom(d.prenom);
+        if (!alive) return;
+        if (!d?.ok) {
+          window.location.replace("/admin/login");
+          return;
+        }
+        if (d.prenom) setPrenom(d.prenom);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!alive) return;
+        window.location.replace("/admin/login");
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
-  // ---------------------------------------
 
-  // Charge les stats (réutilisable après suppression)
+  // Charge les stats
   const loadStats = useCallback(() => {
-    fetch(`${API}/admin/stats`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setStats)
-      .catch(() => setStats(null));
+    jfetch("/admin/stats").then(setStats).catch(() => setStats(null));
   }, []);
 
   useEffect(() => {
     loadStats();
   }, [loadStats]);
 
-  // Charge les produits à chaque changement de query
+  // Charge la liste produits
   useEffect(() => {
     const params = new URLSearchParams();
     Object.entries(query).forEach(([k, v]) => {
@@ -252,8 +256,7 @@ export default function AdminDashboard() {
     });
 
     setLoading(true);
-    fetch(`${API}/admin/products?${params.toString()}`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+    jfetch(`/admin/products?${params.toString()}`)
       .then((data) =>
         setList({
           items: data.items ?? data,
@@ -273,51 +276,47 @@ export default function AdminDashboard() {
       .finally(() => setLoading(false));
   }, [query]);
 
-  // Suppression avec confirmation + refresh liste & stats
   const handleDelete = async (id) => {
     try {
-      const res = await fetch(`${API}/admin/products/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Erreur de suppression");
-      }
+      await jfetch(`/admin/products/${id}`, { method: "DELETE" });
       alert("Produit supprimé ✅");
-      // recharge la page courante de la liste
-      setQuery((q) => ({ ...q }));
-      // recharge les stats
+      setQuery((q) => ({ ...q })); // refresh page courante
       loadStats();
-    } catch (err) {
-      console.error(err);
+    } catch {
       alert("Impossible de supprimer le produit.");
     }
   };
 
   return (
     <>
-      {/* NEW: Header admin avec bouton orange */}
       <AdminHeader prenom={prenom} onLogout={logout} />
 
       <div className="container py-4">
-        {/* En-tête */}
-        <div className="d-flex justify-content-between align-items-center mb-3">
+        {/* <div className="d-flex justify-content-between align-items-center mb-3">
           <h3 className="mb-0">Tableau de bord</h3>
           <a href="/admin/messages" className="btn btn-primary">
             Afficher les messages
           </a>
-        </div>
+        </div> */}
+        <div className="d-flex justify-content-between align-items-center mb-3">
+  <h3 className="mb-0">Tableau de bord</h3>
+  <div className="d-flex gap-2">
+    <a href="/admin/messages" className="btn btn-outline-primary">
+      Afficher les messages
+    </a>
+    <a href="/admin/reviews" className="btn btn-outline-primary">
+      Avis clients
+    </a>
+  </div>
+</div>
 
-        {/* Cartes KPI */}
         <div className="row">
-          <StatCard title="Produits en stock" value={stats?.total_products ?? "—"} />
+          <StatCard title="Produits en stock" value={stats?.in_stock ?? "—"} />
           <StatCard title="Ruptures (≤5)" value={stats?.low_stock ?? "—"} />
           <StatCard title="Actifs" value={stats?.active_products ?? "—"} />
           <StatCard title="Promotions" value={stats?.promo_products ?? "—"} />
         </div>
 
-        {/* Tableau */}
         <ProductsTable
           query={query}
           setQuery={setQuery}

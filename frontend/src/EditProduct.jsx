@@ -3,10 +3,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import AdminHeader from "./Layouts/AdminHeader";
 
-const API = process.env.REACT_APP_API_URL;
-
+// URL relatives => proxy CRA en dev
 async function logout() {
-  await fetch(`${API}/logout`, { method: "POST", credentials: "include" });
+  await fetch("/logout", { method: "POST", credentials: "include" });
   window.location.href = "/admin/login";
 }
 
@@ -14,6 +13,8 @@ export default function EditProduct() {
   const { id } = useParams();
   const navigate = useNavigate();
   const fileRef = useRef(null);
+  // AJOUT: ref pour l’input des images multiples
+  const imagesRef = useRef(null);
 
   const [form, setForm] = useState({
     name: "",
@@ -27,19 +28,26 @@ export default function EditProduct() {
     gender: "Homme",
     promo: false,
     active: true,
-    image: null, // nouveau fichier choisi (optionnel)
+    image: null, // fichier choisi (optionnel)
+    // AJOUT: nouveaux fichiers pour le carrousel
+    images: [], // <--
   });
 
-  const [preview, setPreview] = useState(null);         // aperçu du nouveau fichier
-  const [existingImage, setExistingImage] = useState(null); // URL actuelle
+  const [preview, setPreview] = useState(null);
+  const [existingImage, setExistingImage] = useState(null);
+  // AJOUT: images déjà enregistrées côté serveur (mini-galerie existante)
+  const [existingImages, setExistingImages] = useState([]); // URLs déjà en base
+  // AJOUT: previews locales des nouveaux fichiers multiples
+  const [imagesPreview, setImagesPreview] = useState([]);
+
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [prenom, setPrenom] = useState("Admin");        // pour le header
+  const [prenom, setPrenom] = useState("Admin");
 
-  // Charger le prénom pour le header
+  // Header: prénom
   useEffect(() => {
-    fetch(`${API}/auth/me`, { credentials: "include" })
+    fetch("/auth/me", { credentials: "include" })
       .then((r) => r.json())
       .then((d) => {
         if (d.ok && d.role === "admin" && d.prenom) setPrenom(d.prenom);
@@ -52,26 +60,36 @@ export default function EditProduct() {
     let alive = true;
     (async () => {
       try {
-        const res = await fetch(`${API}/admin/products/${id}`, { credentials: "include" });
+        const res = await fetch(`/admin/products/${id}`, { credentials: "include" });
         if (!res.ok) throw new Error(`Erreur ${res.status}`);
         const p = await res.json();
-
         if (!alive) return;
+
         setForm({
           name: p.name ?? "",
           description: p.description ?? "",
-          price: p.price ?? "",
-          cost: p.cost ?? "",
-          stock: p.stock ?? "",
+          price: p.price != null ? String(p.price) : "",
+          cost: p.cost != null ? String(p.cost) : "",
+          stock: p.stock != null ? String(p.stock) : "",
           size: p.size ?? "M",
           color: p.color ?? "",
           category: p.category ?? "T-Shirt",
           gender: p.gender ?? "Homme",
           promo: !!p.promo,
           active: !!p.active,
-          image: null, // pas de nouveau fichier par défaut
+          image: null,
+          // AJOUT: à l’ouverture on ne met pas de nouveaux fichiers
+          images: [],
         });
+
         setExistingImage(p.image_url || null);
+        // AJOUT: essaie d’utiliser p.images (ou p.gallery) si ton backend les renvoie
+        setExistingImages(
+          Array.isArray(p.images) ? p.images :
+          Array.isArray(p.gallery) ? p.gallery :
+          []
+        );
+
         setLoading(false);
       } catch (e) {
         console.error(e);
@@ -86,8 +104,10 @@ export default function EditProduct() {
   useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview);
+      // AJOUT: libère aussi les previews multiples
+      imagesPreview.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [preview]);
+  }, [preview, imagesPreview]);
 
   const handleChange = (e) => {
     const { name, value, type, checked, files } = e.target;
@@ -96,13 +116,34 @@ export default function EditProduct() {
       setForm((f) => ({ ...f, [name]: checked }));
       return;
     }
+
     if (type === "file") {
-      const file = files?.[0] ?? null;
-      setForm((f) => ({ ...f, image: file }));
-      if (preview) URL.revokeObjectURL(preview);
-      setPreview(file ? URL.createObjectURL(file) : null);
-      return;
+      // ===== ANCIEN (un seul fichier): =====
+      // const file = files?.[0] ?? null;
+      // setForm((f) => ({ ...f, image: file }));
+      // if (preview) URL.revokeObjectURL(preview);
+      // setPreview(file ? URL.createObjectURL(file) : null);
+      // return;
+
+      // ===== NOUVEAU: distinguer "image" (couverture) et "images" (carrousel) =====
+      if (name === "image") {
+        const file = files?.[0] ?? null;
+        setForm((f) => ({ ...f, image: file }));
+        if (preview) URL.revokeObjectURL(preview);
+        setPreview(file ? URL.createObjectURL(file) : null);
+        return;
+      }
+      if (name === "images") {
+        const list = Array.from(files || []);
+        setForm((f) => ({ ...f, images: list }));
+
+        // (re)génère les mini-previews locales
+        imagesPreview.forEach((u) => URL.revokeObjectURL(u));
+        setImagesPreview(list.map((f) => URL.createObjectURL(f)));
+        return;
+      }
     }
+
     setForm((f) => ({ ...f, [name]: value }));
   };
 
@@ -137,7 +178,6 @@ export default function EditProduct() {
 
     try {
       const fd = new FormData();
-      // champs
       fd.append("name", form.name.trim());
       fd.append("description", form.description ?? "");
       fd.append("price", form.price === "" ? "" : String(Number(form.price)));
@@ -149,15 +189,20 @@ export default function EditProduct() {
       fd.append("gender", form.gender);
       fd.append("promo", form.promo ? "true" : "false");
       fd.append("active", form.active ? "true" : "false");
-      // image : uniquement si l’utilisateur en choisit une nouvelle
+
       if (form.image) {
         fd.append("image", form.image, form.image.name);
       }
 
-      const res = await fetch(`${API}/admin/products/${id}`, {
+      // ===== AJOUT: envoyer les nouveaux fichiers du carrousel =====
+      for (const f of (form.images || [])) {
+        fd.append("images", f, f.name); // côté backend: request.files.getlist("images")
+      }
+
+      const res = await fetch(`/admin/products/${id}`, {
         method: "PUT",
         body: fd,
-        credentials: "include", // important : envoie le cookie de session
+        credentials: "include",
       });
 
       if (!res.ok) {
@@ -202,11 +247,10 @@ export default function EditProduct() {
           <div className="card-body">
             <form onSubmit={handleSubmit} noValidate>
               <div className="row g-3">
-                {/* Image actuelle + nouvelle image */}
+                {/* Colonne images */}
                 <div className="col-12 col-md-4">
-                  <label className="form-label">Image du produit</label>
+                  <label className="form-label">Image de couverture</label>
 
-                  {/* Aperçu image actuelle si pas de nouvelle sélection */}
                   {!preview && existingImage && (
                     <div className="mb-2 border rounded p-2 text-center bg-light">
                       <img
@@ -217,7 +261,6 @@ export default function EditProduct() {
                     </div>
                   )}
 
-                  {/* Aperçu de la nouvelle image si sélectionnée */}
                   {preview && (
                     <div className="mb-2 border rounded p-2 text-center bg-light">
                       <img
@@ -250,9 +293,68 @@ export default function EditProduct() {
                       Supprimer l’image choisie
                     </button>
                   )}
+
+                  {/* AJOUT: gestion du carrousel */}
+                  <label className="form-label mt-3">Images (carrousel)</label>
+                  <input
+                    ref={imagesRef}
+                    type="file"
+                    className="form-control"
+                    accept="image/*"
+                    name="images"
+                    multiple
+                    onChange={handleChange}
+                  />
+
+                  {/* Miniatures des images existantes (en base) */}
+                  {existingImages.length > 0 && (
+                    <div className="mt-2">
+                      <div className="text-muted small mb-1">Déjà enregistrées :</div>
+                      <div className="d-flex gap-2 flex-wrap">
+                        {existingImages.map((src, i) => (
+                          <img
+                            key={`exist-${i}`}
+                            src={src}
+                            alt={`exist-${i}`}
+                            style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 6 }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Miniatures des nouvelles images choisies (non encore enregistrées) */}
+                  {imagesPreview.length > 0 && (
+                    <div className="mt-2">
+                      <div className="text-muted small mb-1">Nouvelles images sélectionnées :</div>
+                      <div className="d-flex gap-2 flex-wrap">
+                        {imagesPreview.map((src, i) => (
+                          <img
+                            key={`new-${i}`}
+                            src={src}
+                            alt={`new-${i}`}
+                            style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 6 }}
+                          />
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-secondary mt-2"
+                        onClick={() => {
+                          // vider la sélection multiple
+                          imagesPreview.forEach((u) => URL.revokeObjectURL(u));
+                          setImagesPreview([]);
+                          setForm((f) => ({ ...f, images: [] }));
+                          if (imagesRef.current) imagesRef.current.value = "";
+                        }}
+                      >
+                        Effacer la sélection d’images
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {/* Champs principaux : identiques à AddProduct */}
+                {/* Champs principaux */}
                 <div className="col-12 col-md-8">
                   <div className="row g-3">
                     <div className="col-12">

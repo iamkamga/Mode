@@ -1,0 +1,52 @@
+/* src/css/adminReviews.css */
+.admin-reviews .card { border-radius: 14px; }
+
+.admin-reviews .table thead th {
+  background: #f8f9fb;
+  position: sticky; top: 0; z-index: 1;
+  font-weight: 600;
+}
+
+.admin-reviews .table tbody tr:hover { background: #fafbff; }
+
+
+
+.comment-cell {
+  max-width: 520px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.product-col { min-width: 160px; }
+.client-col  { min-width: 160px; }
+.date-col    { color: #6b7280; font-size: .9rem; white-space: nowrap; }
+
+.btn-pill { border-radius: 999px; padding: .25rem .75rem; }
+/* rating */
+/* ----- Stars: couche grise + couche or recadrée ----- */
+.rating {
+  position: relative;
+  display: inline-block;
+  font-size: 18px;          /* taille des étoiles */
+  line-height: 1;
+  color: #e3e6ef;           /* gris clair pour le fond */
+}
+
+/* 5 étoiles grises en fond */
+.rating::before {
+  content: "★★★★★";
+  letter-spacing: 2px;      /* petit espacement uniforme (mets 0 si tu veux collé-serré) */
+}
+
+/* 5 étoiles dorées au-dessus, recadrées selon --rating (0..5) */
+.rating::after {
+  content: "★★★★★";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--rating, 0) / 5 * 100%);
+  white-space: nowrap;
+  overflow: hidden;
+  color: #f5b301;           /* or */
+  letter-spacing: 2px;
+  pointer-events: none;
+}

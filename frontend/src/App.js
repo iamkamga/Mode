@@ -14,6 +14,7 @@ import EditProduct from "./EditProduct";
 
 import AdminLogin from "./AdminLogin";
 import ProtectedRoute from "./ProtectedRoute";
+import AdminReviews from "./jsx/AdminReviews";
 
 function App() {
   return (
@@ -28,7 +29,7 @@ function App() {
       <Route
         path="/admin/products/add"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute admin>
             <AddProduct />
           </ProtectedRoute>
         }
@@ -40,7 +41,7 @@ function App() {
       <Route
         path="/admin/dashboard"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute admin>
             <AdminDashboard />
           </ProtectedRoute>
         }
@@ -49,12 +50,20 @@ function App() {
       <Route
         path="/admin/products/:id/edit"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute admin>
             <EditProduct />
           </ProtectedRoute>
         }
       />
       <Route path="/admin/login" element={<AdminLogin />} />
+      <Route
+        path="/admin/reviews"
+        element={
+          <ProtectedRoute admin>
+            <AdminReviews />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 }
