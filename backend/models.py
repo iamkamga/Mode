@@ -181,13 +181,13 @@ class Wishlist(db.Model):
     __tablename__ = "wishlist"
     __table_args__ = {"schema": SCHEMA}
 
-    user_id = db.Column(db.BigInteger, db.ForeignKey(f"{SCHEMA}.users.id"), primary_key=True)
-    product_id = db.Column(db.BigInteger, db.ForeignKey(f"{SCHEMA}.products.id"), primary_key=True)
+    user_id = db.Column(db.BigInteger, db.ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"), primary_key=True)
+    product_id = db.Column(db.BigInteger, db.ForeignKey(f"{SCHEMA}.products.id", ondelete="CASCADE"), primary_key=True)
     added_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
 
     # Relations bidirectionnelles
     user = db.relationship("User", backref="wishlist_items")
-    product = db.relationship("Product", backref="wishlisted_by")
+    product = db.relationship("Product", backref=db.backref("wishlisted_by", passive_deletes=True))
 
     def to_dict(self):
         if not self.product:

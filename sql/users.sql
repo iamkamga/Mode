@@ -60,8 +60,8 @@ CREATE TABLE IF NOT EXISTS ventevetements.wishlist (
   added_at TIMESTAMPTZ DEFAULT NOW(),
 
   PRIMARY KEY (user_id, product_id),
-  FOREIGN KEY (user_id) REFERENCES ventevetements.users(id),
-  FOREIGN KEY (product_id) REFERENCES ventevetements.product(id)
+  FOREIGN KEY (user_id) REFERENCES ventevetements.users(id) ON DELETE CASCADE,
+  FOREIGN KEY (product_id) REFERENCES ventevetements.product(id) ON DELETE CASCADE
 );
 
 COMMIT;

@@ -3,7 +3,6 @@ import React, { useEffect, useState, useRef } from "react";
 import "../css/style.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { useUserName } from "../hooks/useUserName";
 
 const API =
   (process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim()) ||
@@ -20,6 +19,9 @@ export default function Header() {
     if (didRun.current) return; // ← bloque le 2e passage en dev
     didRun.current = true;
 
+    const cached = localStorage.getItem("prenom");
+    if (cached) setPrenom(cached);
+
     let alive = true;
     (async () => {
       try {
@@ -35,6 +37,21 @@ export default function Header() {
     };
   }, []);
 
+  useEffect(() => {
+    const refreshAuth = async () => {
+      try {
+        const r = await fetch(`${API}/auth/me`, { credentials: "include" });
+        const d = await r.json();
+        setPrenom(d?.ok ? d.prenom || null : null);
+      } catch {
+        setPrenom(null);
+      }
+    };
+
+    window.addEventListener("auth-changed", refreshAuth);
+    return () => window.removeEventListener("auth-changed", refreshAuth);
+  }, []);
+
   // Déconnexion CLIENT UNIQUEMENT
   const handleLogout = async () => {
     try {
@@ -43,14 +60,15 @@ export default function Header() {
         credentials: "include", // indispensable pour supprimer le cookie côté serveur
       });
     } catch {}
+    localStorage.removeItem("prenom");
+
     // Pas besoin de garder le prénom en localStorage : tout vient de /auth/me
     setPrenom(null);
+    window.dispatchEvent(new Event("auth-changed"));
+
     navigate("/home", { replace: true }); // ou window.location.reload() si tu préfères
   };
 
-  {
-    /* HEADER */
-  }
   return (
     <header className="header sticky-top ">
       <div className="d-flex justify-content-between align-items-center">

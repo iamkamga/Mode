@@ -29,7 +29,7 @@ export default function Login() {
       // garder l’affichage du prénom côté UI
       if (data?.prenom) localStorage.setItem("prenom", data.prenom);
 
-      nav("/products");
+      window.location.assign("/home");
     } catch (e) {
       setErr(e.message || "Connexion impossible.");
     }
