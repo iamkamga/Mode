@@ -6,6 +6,7 @@ import ProductWishlistContext from "../contexts/ProductWishlistContext";
 import { useUserName } from "../hooks/useUserName.js";
 import axios from "axios";
 
+
 const API =
   (process.env.REACT_APP_API && process.env.REACT_APP_API.trim()) ||
   "http://localhost:5000";
@@ -212,8 +213,105 @@ export default function ProductModal({ show, handleClose, product }) {
       <i key={i} className={`bi ${i < n ? "bi-star-fill" : "bi-star"} text-warning`} />
     ));
 
-  const canReview = auth.ok && auth.role !== "admin";
 
+
+        // Supporte à la fois l’API actuelle {reviews, avg_rating, count}
+        // et un éventuel tableau brut.
+        const list = Array.isArray(data.reviews)
+          ? data.reviews
+          : Array.isArray(data)
+          ? data
+          : [];
+
+        const apiAvg =
+          typeof data.avg_rating === "number" ? data.avg_rating : null;
+        const apiCount = Number.isFinite(data?.count)
+          ? data.count
+          : Number.isFinite(data?.total)
+          ? data.total
+          : list.length;
+        // Mettre à jour les états
+        setReviews(list);
+        setAvg(apiAvg !== null ? apiAvg : computeAvg(list));
+        setCount(apiCount);
+
+        const prenom = localStorage.getItem("prenom");
+        setAlreadyReviewed(
+          !!prenom && list.some((r) => r.auteur && r.auteur.prenom === prenom)
+        );
+      } catch (e) {
+        console.error(e);
+        setReviews([]);
+        setAvg(0);
+        setCount(0);
+        setAlreadyReviewed(false);
+      }
+    })();
+  }, [product, show]);
+  // Soumettre un nouvel avis
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    setMessage("");
+
+    if (rating < 1 || rating > 5) {
+      setMessage("Choisissez une note entre 1 et 5.");
+      return;
+    }
+    if (!comment || comment.trim().length < 10) {
+      setMessage("Le commentaire doit contenir au moins 10 caractères.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      const res = await axios.post(
+        `${API}/api/products/${product.id}/reviews`,
+        { rating, comment },
+        { withCredentials: true }
+      );
+      setMessage(res.data?.message || "Avis enregistré.");
+      setAlreadyReviewed(true);
+
+      // Recharger proprement les agrégats
+      const { data } = await axios.get(
+        `${API}/api/products/${product.id}/reviews`,
+        { withCredentials: true }
+      );
+      const list = Array.isArray(data.reviews) ? data.reviews : [];
+      setReviews(list);
+      setAvg(
+        typeof data.avg_rating === "number" ? data.avg_rating : computeAvg(list)
+      );
+      setCount(
+        Number.isFinite(data?.count)
+          ? data.count
+          : Number.isFinite(data?.total)
+          ? data.total
+          : list.length
+      );
+
+      setRating(0);
+      setComment("");
+    } catch (e) {
+      const m =
+        e?.response?.status === 409
+          ? "Vous avez déjà laissé un avis pour ce produit."
+          : e?.response?.data?.error || "Erreur lors de l’envoi de l’avis.";
+      setMessage(m);
+      console.error(e);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const renderStars = (n = 0) =>
+    Array.from({ length: 5 }).map((_, i) => (
+      <i
+        key={i}
+        className={`bi ${i < n ? "bi-star-fill" : "bi-star"} text-warning`}
+      />
+    ));
+  if (!product) return null;
   return (
     <Modal show={show} onHide={handleClose} centered>
       <Modal.Header closeButton>
@@ -315,29 +413,12 @@ export default function ProductModal({ show, handleClose, product }) {
 
         <ul className="list-unstyled">
           {reviews.map((r) => (
-            <li key={r.id ?? r._id ?? `${r.auteur?.prenom}-${r.created_at}`} className="mb-2 border-bottom pb-2">
-              <div>{renderStars(Number(r.rating ?? r.note) || 0)}</div>
-              <small className="text-muted">
-                {r.auteur ? `${r.auteur.prenom}` : "Utilisateur"} –{" "}
-                {r.created_at ? new Date(r.created_at).toLocaleDateString() : ""}
+
               </small>
               <p className="mb-0">{r.comment ?? r.commentaire}</p>
             </li>
           ))}
-          {reviews.length === 0 && <li className="text-muted">Aucun avis pour l’instant.</li>}
-        </ul>
 
-        {/* Formulaire d'avis */}
-        <div className="mt-3">
-          <h6>Donner mon avis</h6>
-
-          {!auth.ok && <div className="alert alert-info">Authentification requise.</div>}
-
-          {alreadyReviewed && auth.ok && (
-            <div className="alert alert-secondary">Vous avez déjà laissé un avis pour ce produit.</div>
-          )}
-
-          {!alreadyReviewed && canReview && (
             <form onSubmit={handleSubmitReview}>
               <div className="mb-2">
                 <label className="form-label">Note</label>
@@ -350,7 +431,7 @@ export default function ProductModal({ show, handleClose, product }) {
                     onClick={() => setRating(i + 1)}
                     aria-label={`Donner ${i + 1} étoiles`}
                   >
-                    <i className={`bi ${i < rating ? "bi-star-fill" : "bi-star"} text-warning fs-5`} />
+
                   </button>
                 ))}
                 <span className="ms-2">{rating || 0}/5</span>
@@ -369,16 +450,12 @@ export default function ProductModal({ show, handleClose, product }) {
                 />
               </div>
 
-              {message && <div className="alert alert-info py-2">{message}</div>}
 
-              <button type="submit" className="btn btn-warning rounded-pill" disabled={submitting}>
                 {submitting ? "Envoi..." : "Envoyer mon avis"}
               </button>
             </form>
           )}
-          {auth.ok && auth.role === "admin" && (
-            <div className="alert alert-info">Les comptes administrateur ne peuvent pas déposer d'avis.</div>
-          )}
+
         </div>
       </Modal.Body>
     </Modal>
