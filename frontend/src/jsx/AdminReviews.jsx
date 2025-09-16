@@ -1,323 +1,238 @@
-// frontend/src/pages/AdminReviews.jsx
 import React, { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import AdminHeader from "../Layouts/AdminHeader";
+import { jfetch } from "../api";
+import "../css/adminReviews.css";
 import { Link } from "react-router-dom";
-import logo from "../assets/logo.png";
 
-const API = process.env.REACT_APP_API_URL || "http://localhost:5000";
-
-function fmtDate(iso) {
-  if (!iso) return "";
-  try {
-    return new Date(iso).toLocaleDateString();
-  } catch {
-    return iso;
-  }
-}
-function stars(n) {
-  const s = Math.max(0, Math.min(5, Number(n) || 0));
-  return "★".repeat(s) + "☆".repeat(5 - s);
+/* Déconnexion admin */
+async function logout() {
+  await jfetch("/logout-admin", { method: "POST" });
+  window.location.href = "/admin/login";
 }
 
+/* Composant étoiles (CSS) */
+const Stars = ({ value = 0 }) => {
+  const v = Math.max(0, Math.min(5, Number(value) || 0));
+  return (
+    <span
+      className="rating"
+      style={{ "--rating": v }} // valeur 0..5 passée au CSS
+      aria-label={`${v} sur 5`}
+    />
+  );
+};
 export default function AdminReviews() {
-  // Données & UI
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(0);
-
-  // Filtres
-  const [q, setQ] = useState("");
-  const [ratingMin, setRatingMin] = useState("");
-  const [productId, setProductId] = useState("");
-
-  // Tri
-  const [sortBy, setSortBy] = useState("date"); // "date" | "rating"
-  const [dir, setDir] = useState("desc"); // "asc" | "desc"
-
-  // Pagination
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-
-  // Produits pour le filtre
-  const [products, setProducts] = useState([]);
-
-  // Réseau
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState("");
-  const [deletingId, setDeletingId] = useState(null);
-
-  // Charger quelques produits pour le filtre
+  // Auth + en-tête
+  const [prenom, setPrenom] = useState("Administrateur");
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await axios.get(`${API}/admin/products`, {
-          params: { page: 1, pageSize: 200, active: true },
-          withCredentials: true,
-        });
-        setProducts(res.data.items || []);
-      } catch {
-        // silencieux : le filtre produit restera vide si route indisponible
-      }
-    })();
+    let alive = true;
+    jfetch("/admin/auth/me")
+      .then((d) => {
+        if (!alive) return;
+        if (!d?.ok) {
+          window.location.replace("/admin/login");
+          return;
+        }
+        if (d.prenom) setPrenom(d.prenom);
+      })
+      .catch(() => {
+        if (!alive) return;
+        window.location.replace("/admin/login");
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  // Params mémoïsés
-  const params = useMemo(() => {
-    const p = { page, pageSize, sort: sortBy, dir };
-    if (q) p.q = q;
-    if (ratingMin) p.rating_min = ratingMin;
-    if (productId) p.product_id = productId;
-    return p;
-  }, [page, pageSize, q, ratingMin, productId, sortBy, dir]);
+  // Filtres / états
+  const [products, setProducts] = useState([]);
+  const [productId, setProductId] = useState("");
+  const [sort, setSort] = useState("date"); // 'date' | 'rating'
+  const [order, setOrder] = useState("desc"); // 'asc'  | 'desc'
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reviews, setReviews] = useState([]); // tableau d'items
 
-  // Charger les avis
+  // Charger produits pour le filtre
   useEffect(() => {
-    let cancelled = false;
-    async function run() {
-      setLoading(true);
-      setErr("");
-      try {
-        const res = await axios.get(`${API}/api/admin/reviews`, {
-          params,
-          withCredentials: true,
-        });
-        if (!cancelled) {
-          setItems(res.data.items || []);
-          setTotal(res.data.total ?? 0);
-        }
-      } catch (e) {
-        if (!cancelled) {
-          const msg =
-            e.response?.data?.error ||
-            (e.response?.status === 403
-              ? "Accès refusé (admin requis)."
-              : "Erreur de chargement");
-          setErr(msg);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    run();
-    return () => {
-      cancelled = true;
-    };
-  }, [params]);
+    jfetch("/products")
+      .then((d) => setProducts(d || []))
+      .catch(() => setProducts([]));
+  }, []);
 
-  const pages = Math.max(Math.ceil(total / pageSize), 1);
+  // Charger avis (avec filtres)
+  const loadReviews = () => {
+    setLoading(true);
+    setError("");
 
-  // Suppression (#7)
-  async function handleDelete(id) {
-    if (!window.confirm("Supprimer cet avis ?")) return;
+    const p = new URLSearchParams();
+    p.set("sort", sort);
+    p.set("dir", order); // backend attend 'dir'
+    if (productId) p.set("product_id", productId);
+
+    jfetch(`/api/admin/reviews?${p.toString()}`)
+      .then((d) => {
+        const items = Array.isArray(d) ? d : d?.items ?? [];
+        setReviews(items);
+      })
+      .catch((e) => setError(e?.message || "Erreur de chargement des avis"))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadReviews();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productId, sort, order]);
+
+  // Suppression d'un avis
+  const handleDelete = async (id) => {
+    const ok = window.confirm("Confirmer la suppression de cet avis ?");
+    if (!ok) return;
     try {
-      setDeletingId(id);
-      await axios.delete(`${API}/api/admin/reviews/${id}`, {
-        withCredentials: true,
-      });
-      setItems((prev) => prev.filter((r) => r.id !== id));
-      setTotal((t) => Math.max(0, t - 1));
+      await jfetch(`/api/admin/reviews/${id}`, { method: "DELETE" });
+      setReviews((prev) => prev.filter((r) => r.id !== id));
     } catch (e) {
-      alert(e.response?.data?.error || "Échec de suppression");
-    } finally {
-      setDeletingId(null);
+      alert(e?.message || "Impossible de supprimer l'avis.");
     }
-  }
+  };
+
+  // Lignes formatées
+  const rows = useMemo(() => {
+    const list = Array.isArray(reviews) ? reviews : reviews?.items ?? [];
+    return list.map((r) => ({
+      ...r,
+      userName: r.user?.name || r.user_name || "Anonyme",
+      productName: r.product?.name || r.product?.title || r.product_name || "-",
+      dateStr: r.date
+        ? new Date(r.date).toLocaleString()
+        : r.created_at
+        ? new Date(r.created_at).toLocaleString()
+        : "",
+    }));
+  }, [reviews]);
 
   return (
-    <div className="container py-4">
-      <div className="adm-header card-soft">
-        <div>
-          {/* <h1>Messages de contact <span className="brand-dot">admin</span></h1> */}
-          <div className="header-title">
-            {/* <img src={logo} alt="CasaMode Logo" className="page-logo" /> */}
-            <h5 className="mb-0">👤 </h5>
-            <h1>
-              <span className="brand-dot"> Administrateur</span> <br /> Avis
-              Cients
-            </h1>
+    <>
+      <AdminHeader prenom={prenom} onLogout={logout} />
+
+      <div className="admin-reviews container py-4">
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <h3 className="mb-0">Clients Avis</h3>
+          <div className="d-flex gap-2">
+            <a href="/admin/messages" className="btn btn-outline-primary">
+              Afficher les messages
+            </a>
+            <Link className="btn btn-outline-secondary" to="/admin/dashboard">
+              ← Retour Tableau de bord
+            </Link>{" "}
           </div>
+        </div>
 
-          <p className="muted">Avis de notre clients, réponses en un clic.</p>
-        </div>
-        <div className="hdr-actions">
-          <Link className="btn btn-outline-primary" to="/admin/dashboard">
-            ← Retour Tableau de bord
-          </Link>
-        </div>
-      </div>
+        {/* Filtres */}
+        <div className="card shadow-sm mb-3">
+          <div className="card-body d-flex flex-wrap gap-2 align-items-end">
+            <div>
+              <label className="form-label">Produit</label>
+              <select
+                className="form-select"
+                value={productId}
+                onChange={(e) => setProductId(e.target.value)}
+              >
+                <option value="">Tous les produits</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name ?? p.title}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-      {/* Filtres & Tri */}
-      <div className="row g-2 mb-3">
-        <div className="col-12 col-lg-4">
-          <input
-            className="form-control"
-            placeholder="Rechercher (commentaire, produit, nom)"
-            value={q}
-            onChange={(e) => {
-              setPage(1);
-              setQ(e.target.value);
-            }}
-          />
-        </div>
-        <div className="col-6 col-md-3 col-lg-2">
-          <select
-            className="form-select"
-            value={ratingMin}
-            onChange={(e) => {
-              setPage(1);
-              setRatingMin(e.target.value);
-            }}
-          >
-            <option value="">Note minimale</option>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {n}+
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="col-6 col-md-5 col-lg-3">
-          <select
-            className="form-select"
-            value={productId}
-            onChange={(e) => {
-              setPage(1);
-              setProductId(e.target.value);
-            }}
-          >
-            <option value="">Tous les produits</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.id} — {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="col-6 col-md-2 col-lg-1">
-          <select
-            className="form-select"
-            value={sortBy}
-            onChange={(e) => {
-              setPage(1);
-              setSortBy(e.target.value);
-            }}
-          >
-            <option value="date">Date</option>
-            <option value="rating">Note</option>
-          </select>
-        </div>
-        <div className="col-6 col-md-2 col-lg-2">
-          <select
-            className="form-select"
-            value={dir}
-            onChange={(e) => {
-              setPage(1);
-              setDir(e.target.value);
-            }}
-          >
-            <option value="desc">Descendant</option>
-            <option value="asc">Ascendant</option>
-          </select>
-        </div>
-        <div className="col-6 col-md-2">
-          <select
-            className="form-select"
-            value={pageSize}
-            onChange={(e) => {
-              setPage(1);
-              setPageSize(Number(e.target.value));
-            }}
-          >
-            {[10, 20, 50].map((n) => (
-              <option key={n} value={n}>
-                {n}/page
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+            <div>
+              <label className="form-label">Tri</label>
+              <select
+                className="form-select"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="date">Date</option>
+                <option value="rating">Note</option>
+              </select>
+            </div>
 
-      {err && <div className="alert alert-danger">{err}</div>}
-      {loading && <div className="alert alert-info">Chargement…</div>}
+            <div>
+              <label className="form-label">Ordre</label>
+              <select
+                className="form-select"
+                value={order}
+                onChange={(e) => setOrder(e.target.value)}
+              >
+                <option value="desc">Décroissant</option>
+                <option value="asc">Croissant</option>
+              </select>
+            </div>
 
-      {/* Tableau */}
-      <div className="table-responsive">
-        <table className="table table-striped align-middle">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Produit</th>
-              <th>Client</th>
-              <th>Note</th>
-              <th>Commentaire</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((r) => (
-              <tr key={r.id}>
-                <td style={{ whiteSpace: "nowrap" }}>
-                  {fmtDate(r.created_at)}
-                </td>
-                <td>{r.product?.name || `#${r.product?.id || "?"}`}</td>
-                <td>
-                  {r.user?.name || "Anonyme"}
-                  {r.user?.email && (
-                    <>
-                      <br />
-                      <small className="text-muted">{r.user.email}</small>
-                    </>
+            <button
+              className="btn btn-outline-secondary ms-auto"
+              onClick={loadReviews}
+            >
+              Actualiser
+            </button>
+          </div>
+        </div>
+
+        {/* Erreur éventuelle */}
+        {error && <div className="alert alert-danger">{error}</div>}
+
+        {/* Tableau */}
+        {loading ? (
+          <p>Chargement…</p>
+        ) : (
+          <div className="card shadow-sm">
+            <div className="table-responsive">
+              <table className="table align-middle table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th className="product-col">Produit</th>
+                    <th className="client-col">Client</th>
+                    <th>Note</th>
+                    <th>Commentaire</th>
+                    <th className="date-col">Date</th>
+                    <th style={{ width: 120 }}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.id}>
+                      <td className="product-col">{r.productName}</td>
+                      <td className="client-col">{r.userName}</td>
+                      <td>
+                        <Stars value={r.rating} />
+                      </td>
+                      <td className="comment-cell">{r.comment}</td>
+                      <td className="date-col">{r.dateStr}</td>
+                      <td className="text-end">
+                        <button
+                          className="btn btn-sm btn-outline-danger btn-pill"
+                          onClick={() => handleDelete(r.id)}
+                        >
+                          Supprimer
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!rows.length && (
+                    <tr>
+                      <td colSpan="6" className="text-center text-muted py-4">
+                        Aucun avis
+                      </td>
+                    </tr>
                   )}
-                </td>
-                <td>
-                  {stars(r.rating)} <small>({r.rating}/5)</small>
-                </td>
-                <td style={{ maxWidth: 480 }}>{r.comment}</td>
-                <td>
-                  <button
-                    className="btn btn-sm btn-outline-danger"
-                    onClick={() => handleDelete(r.id)}
-                    disabled={deletingId === r.id}
-                    title="Supprimer l'avis"
-                  >
-                    {deletingId === r.id ? "Suppression…" : "Supprimer"}
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {items.length === 0 && !loading && (
-              <tr>
-                <td colSpan="6" className="text-center text-muted">
-                  Aucun avis
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
-
-      {/* Pagination */}
-      <div className="d-flex justify-content-between align-items-center">
-        <span>Total : {total}</span>
-        <div className="btn-group">
-          <button
-            className="btn btn-outline-secondary"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            Précédent
-          </button>
-          <span className="btn btn-outline-secondary disabled">
-            Page {page}
-          </span>
-          <button
-            className="btn btn-outline-secondary"
-            disabled={page >= pages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Suivant
-          </button>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }

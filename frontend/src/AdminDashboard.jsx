@@ -325,11 +325,16 @@ export default function AdminDashboard() {
       <AdminHeader prenom={prenom} onLogout={logout} />
 
       <div className="container py-4">
-        <div className="d-flex justify-content-between align-items-center mb-3">
+         <div className="d-flex justify-content-between align-items-center mb-3">
           <h3 className="mb-0">Tableau de bord</h3>
-          <a href="/admin/messages" className="btn btn-outline-primary">
-            Afficher les messages
-          </a>
+          <div className="d-flex gap-2">
+            <a href="/admin/messages" className="btn btn-outline-primary">
+              Afficher les messages
+            </a>
+            <a href="/admin/reviews" className="btn btn-outline-primary">
+              Avis clients
+            </a>
+          </div>
         </div>
 
         <div className="row">

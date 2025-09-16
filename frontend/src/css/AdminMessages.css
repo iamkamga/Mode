@@ -334,11 +334,27 @@ body {
 }
 .btn-ok {
   background: var(--ok);
-  color: #0b111b;
+  color: #f3f5f7;
   border: none;
 }
+.btn-ok:hover{
+  background-color: #73a397b6;
+}
+.btn-lite {
+  background: #F69609;
+  color: #fffcfc;
+  border: none;
+}
+.btn-lite:hover{
+  background-color: #ff91005d;
+}
 .btn-outline {
-  background: transparent;
+  background: rgb(148, 146, 145);
+  color: #fffcfc;
+  border: none;
+}
+.btn-outline:hover{
+  background-color: #1f12025d;
 }
 
 /* Reply card */

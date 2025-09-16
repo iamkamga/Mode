@@ -115,43 +115,6 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 def allowed_file(filename: str) -> bool:
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 # ------ AUTH ---
-#@app.route("/signup", methods=["POST"])
-#def signup():
-    #data = request.json
-    #required_fields = ['nom', 'prenom', 'adresse', 'telephone', 'email', 'mot_de_passe']
-    #if not all(field in data and data[field] for field in required_fields):
-        #return jsonify({"error": "Tous les champs sont obligatoires"}), 400
-
-    #if len(data['mot_de_passe']) < 8:
-        #return jsonify({"error": "Mot de passe trop court"}), 400
-
-    #if data['mot_de_passe'] != data.get('confirmation_mdp', ''):
-        #return jsonify({"error": "Les mots de passe ne correspondent pas."}), 400
-
-    #hashed_password = bcrypt.hashpw(
-        #data['mot_de_passe'].encode('utf-8'),
-        #bcrypt.gensalt()
-    #).decode('utf-8')
-
-    #try:
-        #new_user = User(
-            #nom=data['nom'],
-            #prenom=data['prenom'],
-            #adresse=data['adresse'],
-            #telephone=data['telephone'],
-            #email=data['email'],
-            #mot_de_passe=hashed_password,
-            #accepte_emails=data.get('accepte_emails', False)
-        #)
-        #db.session.add(new_user)
-        #db.session.commit()
-
-    #except Exception as e:
-        #db.session.rollback()
-        #print(f"Erreur lors de l'inscription : {e}")
-        #return jsonify({"error": "Erreur lors de la création du compte."}), 500
-
-    #return jsonify({"message": "Compte créé avec succès"}), 201
 
 @app.route("/signup", methods=["POST"])
 def signup():
@@ -333,13 +296,7 @@ def create_product():
         active = str(form.get("active", "true")).lower() in ("true", "1", "on", "yes")
 
         image_url = None
-        #file = request.files.get("image")
-        #if file and allowed_file(file.filename):
-            #fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(file.filename)
-            #file.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
-            # URL absolue accessible dans le front
-            #image_url = url_for("uploads", filename=fname, _external=True)
-
+    
         image_url = save_file(request.files.get("image"))
 
         product = Product(
@@ -361,15 +318,7 @@ def create_product():
         #db.session.commit()
         db.session.flush()   # pour avoir product.id
 
-        # --- images multiples (carrousel) ---
-        #multi = request.files.getlist("images")  # <input name="images" multiple>
-        #for idx, f in enumerate(multi):
-            #if f and allowed_file(f.filename):
-                #fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(f.filename)
-                #f.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
-                #url = url_for("uploads", filename=fname, _external=True)
-                #db.session.add(ProductImage(product_id=product.id, url=url, position=idx))
-
+      
         multi = request.files.getlist("images")
         for idx, f in enumerate(multi):
             url = save_file(f)
@@ -420,12 +369,6 @@ def post_contact():
         db.session.rollback()
         print("Erreur enregistrement contact:", e)
         return jsonify({"error": "Impossible d'enregistrer votre message pour le moment."}), 500
-# --------------------------
-# @app.get("/api/admin/contact-messages")
-# def list_contact_messages():
-#     # À protéger plus tard (auth/admin). Pour l’instant, utile pour vérifier rapidement.
-#     msgs = db.session.execute(db.select(ContactMessage).order_by(ContactMessage.created_at.desc())).scalars().all()
-#     return jsonify([m.to_dict() for m in msgs])
 # ------------- ROUTE: LISTER LES PRODUITS -------------
 @app.route("/admin/products", methods=["GET"])
 @admin_required
@@ -518,35 +461,35 @@ def list_products():
 
 
 # --------------------------Admine routes--------------------------
-def _require_admin():
-    key = request.headers.get("X-Admin-Key")
-    if not ADMIN_KEY or key != ADMIN_KEY:
-        return jsonify({"error": "Accès admin requis."}), 403
+# def _require_admin():
+#     key = request.headers.get("X-Admin-Key")
+#     if not ADMIN_KEY or key != ADMIN_KEY:
+#         return jsonify({"error": "Accès admin requis."}), 403
 
  
 
 
 # Dossier uploads
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+# os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 # ---------------------------
+# ==================== Admin Contact Messages (session-only) ====================
+
+# Liste des messages
 @app.get("/api/admin/contact-messages")
-def list_contact_messages():
-    need = _require_admin()
-    if need: return need
+@admin_required
+def admin_contact_messages_list():
     msgs = db.session.execute(
         db.select(ContactMessage).order_by(ContactMessage.created_at.desc())
     ).scalars().all()
-    return jsonify([m.to_dict() for m in msgs])
+    return jsonify([m.to_dict() for m in msgs]), 200
 
+# Changer le statut (nouveau | lu | traite)
 @app.patch("/api/admin/contact-messages/<int:msg_id>")
 @admin_required
-def update_contact_status(msg_id: int):
-    need = _require_admin()
-    if need: return need
-
+def admin_contact_messages_set_status(msg_id: int):
     payload = request.json or {}
     new_status = str(payload.get("status", "")).lower()
-    if new_status not in VALID_STATUSES:
+    if new_status not in {"nouveau", "lu", "traite"}:
         return jsonify({"error": "Statut invalide."}), 400
 
     msg = db.session.get(ContactMessage, msg_id)
@@ -555,32 +498,20 @@ def update_contact_status(msg_id: int):
 
     msg.status = new_status
     db.session.commit()
-    return jsonify(msg.to_dict())
+    return jsonify(msg.to_dict()), 200
 
+# "Répondre" (mode mailto côté front ; ici on marque juste traité)
 @app.post("/api/admin/contact-messages/<int:msg_id>/reply")
 @admin_required
-def reply_contact_message(msg_id: int):
-    """
-    MODE MAILTO : pas d'envoi côté serveur.
-    On marque simplement le message "traite". L'envoi réel est fait
-    par le client e-mail local via mailto: depuis le front.
-    """
-    need = _require_admin()
-    if need:
-        return need
-
+def admin_contact_messages_reply(msg_id: int):
     msg = db.session.get(ContactMessage, msg_id)
     if not msg:
         return jsonify({"error": "Message introuvable."}), 404
 
     msg.status = "traite"
     db.session.commit()
+    return jsonify({"ok": True, "item": msg.to_dict()}), 200
 
-    return jsonify({
-        "ok": True,
-        "message": "Mode mailto : aucun envoi serveur. Utilisez votre client e-mail.",
-        "item": msg.to_dict(),
-    }), 200
     # Facultatif : marquer comme traité
     msg.status = "traite"
     db.session.commit()
@@ -627,26 +558,11 @@ def product_resource(pid):
             p.promo       = to_bool(form.get("promo"),  default=p.promo)
             p.active      = to_bool(form.get("active"), default=p.active)
 
-            # fichier image (optionnel)
-            #file = request.files.get("image")
-            #if file and allowed_file(file.filename):
-                #fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(file.filename)
-                #file.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
-                #p.image_url = url_for("uploads", filename=fname, _external=True)
-
             new_cover = save_file(request.files.get("image"))
             if new_cover:
                 p.image_url = new_cover
 
-            #multi = request.files.getlist("images")
-            #start_pos = (p.images[-1].position + 1) if p.images else 0
-            #for i, f in enumerate(multi):
-                #if f and allowed_file(f.filename):
-                    #fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(f.filename)
-                    #f.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
-                    #url = url_for("uploads", filename=fname, _external=True)
-                    #db.session.add(ProductImage(product_id=p.id, url=url, position=start_pos + i))
-
+           
             multi = request.files.getlist("images")
             start_pos = (max((img.position for img in p.images), default=-1) + 1)
             for i, f in enumerate(multi):
@@ -833,10 +749,8 @@ def post_product_review(pid: int):
         return jsonify({"error": "Erreur serveur."}), 500
 # --------------------------AdminReviews routes--------------------------
 @app.get("/api/admin/reviews")
+@admin_required
 def admin_list_reviews():
-    if session.get("role") != "admin":
-        return jsonify({"error": "forbidden"}), 403
-
     # Filtres
     product_id = request.args.get("product_id", type=int)
     user_id = request.args.get("user_id", type=int)
@@ -844,8 +758,8 @@ def admin_list_reviews():
     search = request.args.get("q", type=str)
 
     # Tri
-    sort = request.args.get("sort", "date")   # "date" | "rating"
-    direction = request.args.get("dir", "desc")  # "asc" | "desc"
+    sort = request.args.get("sort", "date")      # "date" | "rating"
+    direction = request.args.get("dir", "desc")  # "asc"  | "desc"
 
     # Pagination
     page = max(request.args.get("page", 1, type=int), 1)
@@ -870,35 +784,26 @@ def admin_list_reviews():
             func.lower(Product.name).like(like)
         ))
 
-    # Tri dynamique
-    if sort == "rating":
-        order_col = Review.rating.desc() if direction == "desc" else Review.rating.asc()
-    else:
-        order_col = Review.created_at.desc() if direction == "desc" else Review.created_at.asc()
+    order_col = Review.rating.desc() if sort == "rating" and direction == "desc" else \
+                Review.rating.asc()  if sort == "rating" else \
+                (Review.created_at.desc() if direction == "desc" else Review.created_at.asc())
     q = q.order_by(order_col)
 
     total = q.count()
-    items = (q.offset((page - 1) * page_size).limit(page_size).all())
+    items = q.offset((page - 1) * page_size).limit(page_size).all()
 
     data = []
     for r in items:
-        full_name = None
-        if r.user and (r.user.prenom or r.user.nom):
-            full_name = f"{r.user.prenom or ''} {r.user.nom or ''}".strip()
+        full_name = f"{(r.user.prenom or '')} {(r.user.nom or '')}".strip() if r.user else None
         data.append({
             "id": r.id,
             "rating": r.rating,
             "comment": r.comment,
             "created_at": r.created_at.isoformat() if r.created_at else None,
-            "user": {
-                "id": r.user.id if r.user else None,
-                "name": full_name or "Anonyme",
-                "email": r.user.email if r.user else None,
-            },
-            "product": {
-                "id": r.product.id if r.product else None,
-                "name": r.product.name if r.product else None,
-            },
+            "user": {"id": r.user.id if r.user else None, "name": full_name or "Anonyme",
+                     "email": r.user.email if r.user else None},
+            "product": {"id": r.product.id if r.product else None,
+                        "name": r.product.name if r.product else None},
         })
 
     return jsonify({
@@ -907,7 +812,33 @@ def admin_list_reviews():
         "page": page,
         "pageSize": page_size,
         "pages": (total + page_size - 1) // page_size
-    })
+    }), 200
+# DELETE /api/admin/reviews/<id>  — supprime un avis
+@app.delete("/api/admin/reviews/<int:review_id>")
+@admin_required
+def admin_delete_review(review_id: int):
+    r = db.session.get(Review, review_id)
+    if not r:
+        return jsonify({"error": "Review introuvable"}), 404
+
+    try:
+        db.session.delete(r)
+        db.session.commit()
+        # (facultatif) journaliser l’action
+        app.logger.info(
+            "ADMIN_DELETE_REVIEW admin=%s review_id=%s",
+            session.get("admin_email") or session.get("admin_id"),
+            review_id,
+        )
+        return jsonify({"message": "deleted"}), 200
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error("ERR delete review %s: %s", review_id, e)
+        return jsonify({"error": "Erreur serveur"}), 500
+
+
+
+
 
 # ------------------------- Wishlist --------------------------
 
