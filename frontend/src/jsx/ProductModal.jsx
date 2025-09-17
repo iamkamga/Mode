@@ -3,8 +3,8 @@ import { Modal, Carousel } from "react-bootstrap";
 import axios from "axios";
 import "../css/products.css";
 
-import { SIZE_CHARTS } from "../data/sizeCharts";
-import ProductWishlistContext from "../contexts/ProductWishlistContext";
+import { SIZE_CHARTS } from "../data/sizeCharts.js";
+import ProductWishlistContext from "../contexts/ProductWishlistContext.jsx";
 import { useUserName } from "../hooks/useUserName.js";
 
 const API =
@@ -32,7 +32,8 @@ function _norm(s = "") {
 function _normGender(g) {
   const t = _norm(g);
   if (["homme", "man", "men", "male", "m", "h"].includes(t)) return "Homme";
-  if (["femme", "woman", "women", "female", "w", "f"].includes(t)) return "Femme";
+  if (["femme", "woman", "women", "female", "w", "f"].includes(t))
+    return "Femme";
   if (["unisexe", "unisex", "mixte"].includes(t)) return "Unisexe";
   return "";
 }
@@ -47,8 +48,12 @@ function _normCategory(c) {
 }
 
 function getLocalSizeChart(product) {
-  const cat = _normCategory(product?.category || product?.categorie || product?.tag || "");
-  const gen = _normGender(product?.gender || product?.genre || product?.sexe || "");
+  const cat = _normCategory(
+    product?.category || product?.categorie || product?.tag || ""
+  );
+  const gen = _normGender(
+    product?.gender || product?.genre || product?.sexe || ""
+  );
   if (!cat) return null;
 
   const keysToTry = [];
@@ -57,7 +62,8 @@ function getLocalSizeChart(product) {
   keysToTry.push(`${cat}:Homme`, `${cat}:Femme`);
 
   for (const k of keysToTry) {
-    if (SIZE_CHARTS[k]) return { ...SIZE_CHARTS[k], __key: k, __source: "local" };
+    if (SIZE_CHARTS[k])
+      return { ...SIZE_CHARTS[k], __key: k, __source: "local" };
   }
   return null;
 }
@@ -71,7 +77,8 @@ export default function ProductModal({ show, handleClose, product }) {
   const productWishlistContext = useContext(ProductWishlistContext);
   const { prenom } = useUserName();
   const wishlist = productWishlistContext.data;
-  const isInWishlist = !!product && wishlist.some((item) => item.id === product.id);
+  const isInWishlist =
+    !!product && wishlist.some((item) => item.id === product.id);
 
   // auth
   const [auth, setAuth] = useState({
@@ -121,7 +128,13 @@ export default function ProductModal({ show, handleClose, product }) {
           email: d.email ?? null,
         });
       } catch {
-        setAuth({ ok: false, prenom: null, role: null, user_id: null, email: null });
+        setAuth({
+          ok: false,
+          prenom: null,
+          role: null,
+          user_id: null,
+          email: null,
+        });
       }
     })();
   }, [show]);
@@ -137,9 +150,12 @@ export default function ProductModal({ show, handleClose, product }) {
     if (!product || !show) return;
     (async () => {
       try {
-        const { data } = await axios.get(`${API}/api/products/${product.id}/reviews`, {
-          withCredentials: true,
-        });
+        const { data } = await axios.get(
+          `${API}/api/products/${product.id}/reviews`,
+          {
+            withCredentials: true,
+          }
+        );
 
         const list = Array.isArray(data?.reviews)
           ? data.reviews
@@ -147,7 +163,8 @@ export default function ProductModal({ show, handleClose, product }) {
           ? data
           : [];
 
-        const apiAvg = typeof data?.avg_rating === "number" ? data.avg_rating : null;
+        const apiAvg =
+          typeof data?.avg_rating === "number" ? data.avg_rating : null;
         const apiCount = Number.isFinite(data?.count)
           ? data.count
           : Number.isFinite(data?.total)
@@ -162,9 +179,13 @@ export default function ProductModal({ show, handleClose, product }) {
           auth.ok &&
             list.some((r) => {
               const a = r?.auteur || {};
-              if (a.id != null && auth.user_id != null) return a.id === auth.user_id;
+              if (a.id != null && auth.user_id != null)
+                return a.id === auth.user_id;
               if (a.email && auth.email)
-                return String(a.email).toLowerCase() === String(auth.email).toLowerCase();
+                return (
+                  String(a.email).toLowerCase() ===
+                  String(auth.email).toLowerCase()
+                );
               return false;
             })
         );
@@ -201,9 +222,12 @@ export default function ProductModal({ show, handleClose, product }) {
 
         // 2) Essai alternative éventuelle
         try {
-          const r2 = await fetch(`${API}/size-charts?product_id=${product.id}`, {
-            credentials: "include",
-          });
+          const r2 = await fetch(
+            `${API}/size-charts?product_id=${product.id}`,
+            {
+              credentials: "include",
+            }
+          );
           if (r2.ok) {
             const d2 = await r2.json();
             if (d2?.ok && d2.chart?.rows?.length) {
@@ -235,7 +259,9 @@ export default function ProductModal({ show, handleClose, product }) {
   // Galerie d’images
   const title = product.title || product.name || "";
   const price = product.price != null ? Number(product.price) : null;
-  const rawImages = Array.isArray(product.images) ? product.images.filter(Boolean) : [];
+  const rawImages = Array.isArray(product.images)
+    ? product.images.filter(Boolean)
+    : [];
   const cover = product.image_url || product.img || rawImages[0] || null;
   const others = rawImages.filter((u) => u && u !== cover);
   const gallery = [...new Set([cover, ...others].filter(Boolean))];
@@ -243,7 +269,9 @@ export default function ProductModal({ show, handleClose, product }) {
   /* Wishlist */
   const handleClickSaved = (item) => {
     if (!auth.ok) {
-      alert("Vous devez être connecté pour ajouter cet article à votre wishlist!");
+      alert(
+        "Vous devez être connecté pour ajouter cet article à votre wishlist!"
+      );
       return;
     }
     productWishlistContext.setData(item);
@@ -277,14 +305,25 @@ export default function ProductModal({ show, handleClose, product }) {
       setAlreadyReviewed(true);
 
       // recharge les avis
-      const { data } = await axios.get(`${API}/api/products/${product.id}/reviews`, {
-        withCredentials: true,
-      });
+      const { data } = await axios.get(
+        `${API}/api/products/${product.id}/reviews`,
+        {
+          withCredentials: true,
+        }
+      );
       const list = Array.isArray(data?.reviews) ? data.reviews : [];
       setReviews(list);
-      setAvg(typeof data?.avg_rating === "number" ? data.avg_rating : computeAvg(list));
+      setAvg(
+        typeof data?.avg_rating === "number"
+          ? data.avg_rating
+          : computeAvg(list)
+      );
       setCount(
-        Number.isFinite(data?.count) ? data.count : Number.isFinite(data?.total) ? data.total : list.length
+        Number.isFinite(data?.count)
+          ? data.count
+          : Number.isFinite(data?.total)
+          ? data.total
+          : list.length
       );
 
       setRating(0);
@@ -303,7 +342,10 @@ export default function ProductModal({ show, handleClose, product }) {
 
   const renderStars = (n = 0) =>
     Array.from({ length: 5 }).map((_, i) => (
-      <i key={i} className={`bi ${i < n ? "bi-star-fill" : "bi-star"} text-warning`} />
+      <i
+        key={i}
+        className={`bi ${i < n ? "bi-star-fill" : "bi-star"} text-warning`}
+      />
     ));
 
   return (
@@ -355,7 +397,9 @@ export default function ProductModal({ show, handleClose, product }) {
               {COLOR_OPTIONS.map((color) => (
                 <span
                   key={color.name}
-                  className={`color-dot ${color.class} ${selectedColor === color.name ? "active" : ""}`}
+                  className={`color-dot ${color.class} ${
+                    selectedColor === color.name ? "active" : ""
+                  }`}
                   onClick={() => setSelectedColor(color.name)}
                 />
               ))}
@@ -401,9 +445,17 @@ export default function ProductModal({ show, handleClose, product }) {
               className="btn-heart"
               onClick={() => handleClickSaved(product)}
               aria-disabled={!auth.ok}
-              title={!auth.ok ? "Connectez-vous pour ajouter à la wishlist" : "Ajouter à la wishlist"}
+              title={
+                !auth.ok
+                  ? "Connectez-vous pour ajouter à la wishlist"
+                  : "Ajouter à la wishlist"
+              }
             >
-              <i className={`bi bi-heart-fill ms-3 heart-icon ${isInWishlist && auth.ok ? "active" : ""}`} />
+              <i
+                className={`bi bi-heart-fill ms-3 heart-icon ${
+                  isInWishlist && auth.ok ? "active" : ""
+                }`}
+              />
             </button>
           </div>
 
@@ -413,31 +465,44 @@ export default function ProductModal({ show, handleClose, product }) {
           <div className="mb-2 d-flex align-items-center gap-2">
             <strong>{Number(avg).toFixed(1)} / 5</strong>
             <span>{renderStars(Math.round(Number(avg) || 0))}</span>
-            <small className="text-muted">({count} {count <= 1 ? "avis" : "avis"})</small>
+            <small className="text-muted">
+              ({count} {count <= 1 ? "avis" : "avis"})
+            </small>
           </div>
 
           <ul className="list-unstyled">
             {reviews.map((r) => (
-              <li key={r.id ?? r._id ?? `${r.auteur?.prenom}-${r.created_at}`} className="mb-2 border-bottom pb-2">
+              <li
+                key={r.id ?? r._id ?? `${r.auteur?.prenom}-${r.created_at}`}
+                className="mb-2 border-bottom pb-2"
+              >
                 <div>{renderStars(Number(r.rating ?? r.note) || 0)}</div>
                 <small className="text-muted">
                   {r.auteur ? `${r.auteur.prenom}` : "Utilisateur"} –{" "}
-                  {r.created_at ? new Date(r.created_at).toLocaleDateString() : ""}
+                  {r.created_at
+                    ? new Date(r.created_at).toLocaleDateString()
+                    : ""}
                 </small>
                 <p className="mb-0">{r.comment ?? r.commentaire}</p>
               </li>
             ))}
-            {reviews.length === 0 && <li className="text-muted">Aucun avis pour l’instant.</li>}
+            {reviews.length === 0 && (
+              <li className="text-muted">Aucun avis pour l’instant.</li>
+            )}
           </ul>
 
           {/* Formulaire d'avis */}
           <div className="mt-3">
             <h6>Donner mon avis</h6>
 
-            {!auth.ok && <div className="alert alert-info">Authentification requise.</div>}
+            {!auth.ok && (
+              <div className="alert alert-info">Authentification requise.</div>
+            )}
 
             {alreadyReviewed && auth.ok && (
-              <div className="alert alert-secondary">Vous avez déjà laissé un avis pour ce produit.</div>
+              <div className="alert alert-secondary">
+                Vous avez déjà laissé un avis pour ce produit.
+              </div>
             )}
 
             {!alreadyReviewed && canReview && (
@@ -453,7 +518,11 @@ export default function ProductModal({ show, handleClose, product }) {
                       onClick={() => setRating(i + 1)}
                       aria-label={`Donner ${i + 1} étoiles`}
                     >
-                      <i className={`bi ${i < rating ? "bi-star-fill" : "bi-star"} text-warning fs-5`} />
+                      <i
+                        className={`bi ${
+                          i < rating ? "bi-star-fill" : "bi-star"
+                        } text-warning fs-5`}
+                      />
                     </button>
                   ))}
                   <span className="ms-2">{rating || 0}/5</span>
@@ -472,22 +541,34 @@ export default function ProductModal({ show, handleClose, product }) {
                   />
                 </div>
 
-                {message && <div className="alert alert-info py-2">{message}</div>}
+                {message && (
+                  <div className="alert alert-info py-2">{message}</div>
+                )}
 
-                <button type="submit" className="btn btn-warning rounded-pill" disabled={submitting}>
+                <button
+                  type="submit"
+                  className="btn btn-warning rounded-pill"
+                  disabled={submitting}
+                >
                   {submitting ? "Envoi..." : "Envoyer mon avis"}
                 </button>
               </form>
             )}
             {auth.ok && auth.role === "admin" && (
-              <div className="alert alert-info">Les comptes administrateur ne peuvent pas déposer d'avis.</div>
+              <div className="alert alert-info">
+                Les comptes administrateur ne peuvent pas déposer d'avis.
+              </div>
             )}
           </div>
         </Modal.Body>
       </Modal>
 
       {/* --------- Modal Guide des tailles --------- */}
-      <Modal show={showSizeChart} onHide={() => setShowSizeChart(false)} centered>
+      <Modal
+        show={showSizeChart}
+        onHide={() => setShowSizeChart(false)}
+        centered
+      >
         <Modal.Header closeButton>
           <Modal.Title>Guide des tailles</Modal.Title>
         </Modal.Header>
@@ -503,32 +584,39 @@ export default function ProductModal({ show, handleClose, product }) {
           {!scLoading && !scError && sizeChart && (
             <>
               {/* --- FORMAT BACKEND: rows = [{ size, ...mesures }] --- */}
-              {Array.isArray(sizeChart.rows) && sizeChart.rows[0]?.size !== undefined && (
-                <div className="table-responsive">
-                  <table className="table table-sm align-middle">
-                    <thead>
-                      <tr>
-                        <th>Taille</th>
-                        {Object.keys(sizeChart.rows[0]).filter((k) => k !== "size").map((k) => (
-                          <th key={k}>{k}</th>
-                        ))}
-                        <th>Unité</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sizeChart.rows.map((row, idx) => (
-                        <tr key={idx}>
-                          <td><strong>{row.size}</strong></td>
-                          {Object.keys(row).filter((k) => k !== "size").map((k) => (
-                            <td key={k}>{row[k]}</td>
-                          ))}
-                          <td>{sizeChart.unit}</td>
+              {Array.isArray(sizeChart.rows) &&
+                sizeChart.rows[0]?.size !== undefined && (
+                  <div className="table-responsive">
+                    <table className="table table-sm align-middle">
+                      <thead>
+                        <tr>
+                          <th>Taille</th>
+                          {Object.keys(sizeChart.rows[0])
+                            .filter((k) => k !== "size")
+                            .map((k) => (
+                              <th key={k}>{k}</th>
+                            ))}
+                          <th>Unité</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                      </thead>
+                      <tbody>
+                        {sizeChart.rows.map((row, idx) => (
+                          <tr key={idx}>
+                            <td>
+                              <strong>{row.size}</strong>
+                            </td>
+                            {Object.keys(row)
+                              .filter((k) => k !== "size")
+                              .map((k) => (
+                                <td key={k}>{row[k]}</td>
+                              ))}
+                            <td>{sizeChart.unit}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
 
               {/* --- FORMAT LOCAL: rows = [{ label, sizes:{XS:..} }] --- */}
               {Array.isArray(sizeChart.rows) && sizeChart.rows[0]?.label && (
@@ -537,19 +625,25 @@ export default function ProductModal({ show, handleClose, product }) {
                     <thead>
                       <tr>
                         <th>Mesure</th>
-                        {Object.keys(sizeChart.rows[0].sizes || {}).map((sz) => (
-                          <th key={sz}>{sz}</th>
-                        ))}
+                        {Object.keys(sizeChart.rows[0].sizes || {}).map(
+                          (sz) => (
+                            <th key={sz}>{sz}</th>
+                          )
+                        )}
                         <th>Unité</th>
                       </tr>
                     </thead>
                     <tbody>
                       {sizeChart.rows.map((row, i) => (
                         <tr key={i}>
-                          <td><strong>{row.label}</strong></td>
-                          {Object.keys(sizeChart.rows[0].sizes || {}).map((sz) => (
-                            <td key={sz}>{row.sizes?.[sz] ?? "—"}</td>
-                          ))}
+                          <td>
+                            <strong>{row.label}</strong>
+                          </td>
+                          {Object.keys(sizeChart.rows[0].sizes || {}).map(
+                            (sz) => (
+                              <td key={sz}>{row.sizes?.[sz] ?? "—"}</td>
+                            )
+                          )}
                           <td>{sizeChart.unit}</td>
                         </tr>
                       ))}
