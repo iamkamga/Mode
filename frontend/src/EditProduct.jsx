@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import AdminHeader from "./Layouts/AdminHeader";
@@ -60,7 +59,9 @@ export default function EditProduct() {
     let alive = true;
     (async () => {
       try {
-        const res = await fetch(`/admin/products/${id}`, { credentials: "include" });
+        const res = await fetch(`/admin/products/${id}`, {
+          credentials: "include",
+        });
         if (!res.ok) throw new Error(`Erreur ${res.status}`);
         const p = await res.json();
         if (!alive) return;
@@ -85,9 +86,11 @@ export default function EditProduct() {
         setExistingImage(p.image_url || null);
         // AJOUT: essaie d’utiliser p.images (ou p.gallery) si ton backend les renvoie
         setExistingImages(
-          Array.isArray(p.images) ? p.images :
-          Array.isArray(p.gallery) ? p.gallery :
-          []
+          Array.isArray(p.images)
+            ? p.images
+            : Array.isArray(p.gallery)
+            ? p.gallery
+            : []
         );
 
         setLoading(false);
@@ -97,7 +100,9 @@ export default function EditProduct() {
         setLoading(false);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [id]);
 
   // nettoyage URL preview
@@ -154,15 +159,18 @@ export default function EditProduct() {
     const stock = form.stock === "" ? "" : Number(form.stock);
 
     if (!form.name.trim()) e.name = "Le nom est requis.";
-    if (form.price === "" || Number.isNaN(price)) e.price = "Le prix est requis.";
+    if (form.price === "" || Number.isNaN(price))
+      e.price = "Le prix est requis.";
     else if (price < 0) e.price = "Le prix doit être positif.";
 
     if (form.cost !== "" && (Number.isNaN(cost) || cost < 0)) {
       e.cost = "Le coût doit être positif.";
     }
 
-    if (form.stock === "" || Number.isNaN(stock)) e.stock = "Le stock est requis.";
-    else if (!Number.isInteger(stock) || stock < 0) e.stock = "Le stock doit être un entier ≥ 0.";
+    if (form.stock === "" || Number.isNaN(stock))
+      e.stock = "Le stock est requis.";
+    else if (!Number.isInteger(stock) || stock < 0)
+      e.stock = "Le stock doit être un entier ≥ 0.";
 
     if (!form.category) e.category = "La catégorie est requise.";
     if (!form.gender) e.gender = "Le genre est requis.";
@@ -195,7 +203,7 @@ export default function EditProduct() {
       }
 
       // ===== AJOUT: envoyer les nouveaux fichiers du carrousel =====
-      for (const f of (form.images || [])) {
+      for (const f of form.images || []) {
         fd.append("images", f, f.name); // côté backend: request.files.getlist("images")
       }
 
@@ -232,14 +240,22 @@ export default function EditProduct() {
             <h3 className="mb-1">Modifier le produit</h3>
             <nav aria-label="breadcrumb">
               <ol className="breadcrumb mb-0">
-                <li className="breadcrumb-item"><Link to="/admin/dashboard">Tableau de bord</Link></li>
-                <li className="breadcrumb-item"><Link to="/products">Nos articles</Link></li>
-                <li className="breadcrumb-item active" aria-current="page">Modifier</li>
+                <li className="breadcrumb-item">
+                  <Link to="/admin/dashboard">Tableau de bord</Link>
+                </li>
+                <li className="breadcrumb-item">
+                  <Link to="/products">Nos articles</Link>
+                </li>
+                <li className="breadcrumb-item active" aria-current="page">
+                  Modifier
+                </li>
               </ol>
             </nav>
           </div>
           <div>
-            <Link to="/admin/dashboard" className="btn btn-outline-secondary">Annuler</Link>
+            <Link to="/admin/dashboard" className="btn btn-outline-secondary">
+              Annuler
+            </Link>
           </div>
         </div>
 
@@ -256,7 +272,11 @@ export default function EditProduct() {
                       <img
                         src={existingImage}
                         alt="Image actuelle"
-                        style={{ maxWidth: "100%", maxHeight: 240, objectFit: "contain" }}
+                        style={{
+                          maxWidth: "100%",
+                          maxHeight: 240,
+                          objectFit: "contain",
+                        }}
                       />
                     </div>
                   )}
@@ -266,7 +286,11 @@ export default function EditProduct() {
                       <img
                         src={preview}
                         alt="Aperçu"
-                        style={{ maxWidth: "100%", maxHeight: 240, objectFit: "contain" }}
+                        style={{
+                          maxWidth: "100%",
+                          maxHeight: 240,
+                          objectFit: "contain",
+                        }}
                       />
                     </div>
                   )}
@@ -309,14 +333,21 @@ export default function EditProduct() {
                   {/* Miniatures des images existantes (en base) */}
                   {existingImages.length > 0 && (
                     <div className="mt-2">
-                      <div className="text-muted small mb-1">Déjà enregistrées :</div>
+                      <div className="text-muted small mb-1">
+                        Déjà enregistrées :
+                      </div>
                       <div className="d-flex gap-2 flex-wrap">
                         {existingImages.map((src, i) => (
                           <img
                             key={`exist-${i}`}
                             src={src}
                             alt={`exist-${i}`}
-                            style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 6 }}
+                            style={{
+                              width: 72,
+                              height: 72,
+                              objectFit: "cover",
+                              borderRadius: 6,
+                            }}
                           />
                         ))}
                       </div>
@@ -326,14 +357,21 @@ export default function EditProduct() {
                   {/* Miniatures des nouvelles images choisies (non encore enregistrées) */}
                   {imagesPreview.length > 0 && (
                     <div className="mt-2">
-                      <div className="text-muted small mb-1">Nouvelles images sélectionnées :</div>
+                      <div className="text-muted small mb-1">
+                        Nouvelles images sélectionnées :
+                      </div>
                       <div className="d-flex gap-2 flex-wrap">
                         {imagesPreview.map((src, i) => (
                           <img
                             key={`new-${i}`}
                             src={src}
                             alt={`new-${i}`}
-                            style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 6 }}
+                            style={{
+                              width: 72,
+                              height: 72,
+                              objectFit: "cover",
+                              borderRadius: 6,
+                            }}
                           />
                         ))}
                       </div>
@@ -361,12 +399,16 @@ export default function EditProduct() {
                       <label className="form-label">Nom</label>
                       <input
                         type="text"
-                        className={`form-control ${errors.name ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.name ? "is-invalid" : ""
+                        }`}
                         name="name"
                         value={form.name}
                         onChange={handleChange}
                       />
-                      {errors.name && <div className="invalid-feedback">{errors.name}</div>}
+                      {errors.name && (
+                        <div className="invalid-feedback">{errors.name}</div>
+                      )}
                     </div>
 
                     <div className="col-12">
@@ -385,13 +427,17 @@ export default function EditProduct() {
                       <input
                         type="number"
                         step="0.01"
-                        className={`form-control ${errors.price ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.price ? "is-invalid" : ""
+                        }`}
                         name="price"
                         value={form.price}
                         onChange={handleChange}
                         min="0"
                       />
-                      {errors.price && <div className="invalid-feedback">{errors.price}</div>}
+                      {errors.price && (
+                        <div className="invalid-feedback">{errors.price}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
@@ -399,34 +445,50 @@ export default function EditProduct() {
                       <input
                         type="number"
                         step="0.01"
-                        className={`form-control ${errors.cost ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.cost ? "is-invalid" : ""
+                        }`}
                         name="cost"
                         value={form.cost}
                         onChange={handleChange}
                         min="0"
                       />
-                      {errors.cost && <div className="invalid-feedback">{errors.cost}</div>}
+                      {errors.cost && (
+                        <div className="invalid-feedback">{errors.cost}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Stock</label>
                       <input
                         type="number"
-                        className={`form-control ${errors.stock ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.stock ? "is-invalid" : ""
+                        }`}
                         name="stock"
                         value={form.stock}
                         onChange={handleChange}
                         min="0"
                       />
-                      {errors.stock && <div className="invalid-feedback">{errors.stock}</div>}
+                      {errors.stock && (
+                        <div className="invalid-feedback">{errors.stock}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Taille</label>
-                      <select className="form-select" name="size" value={form.size} onChange={handleChange}>
-                        <option value="XS">XS</option><option value="S">S</option>
-                        <option value="M">M</option><option value="L">L</option>
-                        <option value="XL">XL</option><option value="2XL">2XL</option>
+                      <select
+                        className="form-select"
+                        name="size"
+                        value={form.size}
+                        onChange={handleChange}
+                      >
+                        <option value="XS">XS</option>
+                        <option value="S">S</option>
+                        <option value="M">M</option>
+                        <option value="L">L</option>
+                        <option value="XL">XL</option>
+                        <option value="2XL">2XL</option>
                       </select>
                     </div>
 
@@ -444,7 +506,9 @@ export default function EditProduct() {
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Catégorie</label>
                       <select
-                        className={`form-select ${errors.category ? "is-invalid" : ""}`}
+                        className={`form-select ${
+                          errors.category ? "is-invalid" : ""
+                        }`}
                         name="category"
                         value={form.category}
                         onChange={handleChange}
@@ -456,13 +520,19 @@ export default function EditProduct() {
                         <option>Robe</option>
                         <option>Souliers</option>
                       </select>
-                      {errors.category && <div className="invalid-feedback">{errors.category}</div>}
+                      {errors.category && (
+                        <div className="invalid-feedback">
+                          {errors.category}
+                        </div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Genre</label>
                       <select
-                        className={`form-select ${errors.gender ? "is-invalid" : ""}`}
+                        className={`form-select ${
+                          errors.gender ? "is-invalid" : ""
+                        }`}
                         name="gender"
                         value={form.gender}
                         onChange={handleChange}
@@ -471,7 +541,9 @@ export default function EditProduct() {
                         <option>Femme</option>
                         <option>Unisexe</option>
                       </select>
-                      {errors.gender && <div className="invalid-feedback">{errors.gender}</div>}
+                      {errors.gender && (
+                        <div className="invalid-feedback">{errors.gender}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4 d-flex align-items-end">
@@ -484,7 +556,9 @@ export default function EditProduct() {
                           checked={form.promo}
                           onChange={handleChange}
                         />
-                        <label className="form-check-label" htmlFor="promo">En promotion</label>
+                        <label className="form-check-label" htmlFor="promo">
+                          En promotion
+                        </label>
                       </div>
                     </div>
 
@@ -498,7 +572,9 @@ export default function EditProduct() {
                           checked={form.active}
                           onChange={handleChange}
                         />
-                        <label className="form-check-label" htmlFor="active">Actif (visible)</label>
+                        <label className="form-check-label" htmlFor="active">
+                          Actif (visible)
+                        </label>
                       </div>
                     </div>
                   </div>
@@ -506,8 +582,17 @@ export default function EditProduct() {
               </div>
 
               <div className="d-flex gap-2 mt-4">
-                <Link to="/admin/dashboard" className="btn btn-outline-secondary">Annuler</Link>
-                <button type="submit" className="btn btn-primary" disabled={saving}>
+                <Link
+                  to="/admin/dashboard"
+                  className="btn btn-outline-secondary"
+                >
+                  Annuler
+                </Link>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={saving}
+                >
                   {saving ? "Enregistrement…" : "Confirmer la modification"}
                 </button>
               </div>

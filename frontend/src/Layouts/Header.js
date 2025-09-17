@@ -1,4 +1,3 @@
-
 import { Link, useNavigate } from "react-router-dom";
 import React, { useEffect, useState, useRef } from "react";
 import "../css/style.css";
@@ -17,8 +16,11 @@ export default function Header() {
 
   // Lire l'état d'auth côté client via la session (cookie)
   useEffect(() => {
-    if (didRun.current) return;             // ← bloque le 2e passage en dev
+    if (didRun.current) return; // ← bloque le 2e passage en dev
     didRun.current = true;
+
+    const cached = localStorage.getItem("prenom");
+    if (cached) setPrenom(cached);
 
     let alive = true;
     (async () => {
@@ -30,7 +32,24 @@ export default function Header() {
         if (alive) setPrenom(null);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const refreshAuth = async () => {
+      try {
+        const r = await fetch(`${API}/auth/me`, { credentials: "include" });
+        const d = await r.json();
+        setPrenom(d?.ok ? d.prenom || null : null);
+      } catch {
+        setPrenom(null);
+      }
+    };
+
+    window.addEventListener("auth-changed", refreshAuth);
+    return () => window.removeEventListener("auth-changed", refreshAuth);
   }, []);
 
   // Déconnexion CLIENT UNIQUEMENT
@@ -41,8 +60,12 @@ export default function Header() {
         credentials: "include", // indispensable pour supprimer le cookie côté serveur
       });
     } catch {}
+    localStorage.removeItem("prenom");
+
     // Pas besoin de garder le prénom en localStorage : tout vient de /auth/me
     setPrenom(null);
+    window.dispatchEvent(new Event("auth-changed"));
+
     navigate("/home", { replace: true }); // ou window.location.reload() si tu préfères
   };
 
@@ -60,7 +83,10 @@ export default function Header() {
           </Link>
         </div>
 
-        <h1 className="text-center text-dark" style={{ fontFamily: "Lucida Calligraphy" }}>
+        <h1
+          className="text-center text-dark"
+          style={{ fontFamily: "Lucida Calligraphy" }}
+        >
           La mode qui te suit partout
         </h1>
 
@@ -77,13 +103,19 @@ export default function Header() {
           <div className="collapse navbar-collapse" id="menu">
             <ul className="navbar-nav ms-auto d-flex align-items-center">
               <li className="nav-item">
-                <Link to="/home" className="nav-link text-dark">Accueil</Link>
+                <Link to="/home" className="nav-link text-dark">
+                  Accueil
+                </Link>
               </li>
               <li className="nav-item">
-                <a href="#" className="nav-link text-dark">Nouveautés</a>
+                <a href="#" className="nav-link text-dark">
+                  Nouveautés
+                </a>
               </li>
               <li className="nav-item">
-                <Link to="/contact" className="nav-link text-dark">Contact</Link>
+                <Link to="/contact" className="nav-link text-dark">
+                  Contact
+                </Link>
               </li>
 
               <li className="nav-item panier ms-3">
@@ -107,7 +139,10 @@ export default function Header() {
                     <span className="text-dark fw-bold">{prenom}</span>
                   </li>
                   <li className="nav-item ms-3">
-                    <button className="btn btn-outline-dark btn-sm" onClick={handleLogout}>
+                    <button
+                      className="btn btn-outline-dark btn-sm"
+                      onClick={handleLogout}
+                    >
                       Déconnexion
                     </button>
                   </li>
@@ -121,7 +156,8 @@ export default function Header() {
                   </li>
                   <li className="nav-item ms-3">
                     <Link to="/login" className="nav-link text-dark">
-                      <i className="bi bi-box-arrow-in-right me-1"></i> Se connecter
+                      <i className="bi bi-box-arrow-in-right me-1"></i> Se
+                      connecter
                     </Link>
                   </li>
                 </>

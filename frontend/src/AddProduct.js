@@ -1,4 +1,3 @@
-
 import React, { useRef, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AdminHeader from "./Layouts/AdminHeader";
@@ -10,10 +9,9 @@ async function logout() {
   window.location.href = "/admin/login";
 }
 
-
 export default function AddProduct() {
-  const fileRef = useRef(null);       // couverture
-  const imagesRef = useRef(null);     // carrousel 
+  const fileRef = useRef(null); // couverture
+  const imagesRef = useRef(null); // carrousel
 
   const [form, setForm] = useState({
     name: "",
@@ -27,12 +25,13 @@ export default function AddProduct() {
     gender: "Homme",
     promo: false,
     active: true,
-    image: null,     // couverture
-    images: [],      // carrousel 
+
+    image: null, // couverture
+    images: [], // carrousel
   });
 
   const [errors, setErrors] = useState({});
-  const [preview, setPreview] = useState(null);           // aperçu couverture
+  const [preview, setPreview] = useState(null); // aperçu couverture
   const [imagesPreview, setImagesPreview] = useState([]); // aperçus carrousel
 
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +40,7 @@ export default function AddProduct() {
 
   // Récupère le prénom de session pour le header
   useEffect(() => {
-    fetch(`${API}/auth/me`, { credentials: "include" })
+    fetch(`${API}/auth/me`, { credentials: "include", cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         if (d.ok && d.role === "admin" && d.prenom) setPrenom(d.prenom);
@@ -86,8 +85,14 @@ export default function AddProduct() {
 
         // on ACCUMULE les fichiers sélectionnés
         const newlyPicked = Array.from(files || []);
-        setForm((f) => ({ ...f, images: [...(f.images || []), ...newlyPicked] }));
-        setImagesPreview((old) => [...old, ...newlyPicked.map((f) => URL.createObjectURL(f))]);
+        setForm((f) => ({
+          ...f,
+          images: [...(f.images || []), ...newlyPicked],
+        }));
+        setImagesPreview((old) => [
+          ...old,
+          ...newlyPicked.map((f) => URL.createObjectURL(f)),
+        ]);
 
         // reset la value de l'input pour permettre de re-sélectionner les mêmes fichiers
         if (imagesRef.current) imagesRef.current.value = "";
@@ -105,15 +110,18 @@ export default function AddProduct() {
     const stock = form.stock === "" ? "" : Number(form.stock);
 
     if (!form.name.trim()) e.name = "Le nom est requis.";
-    if (form.price === "" || Number.isNaN(price)) e.price = "Le prix est requis.";
+    if (form.price === "" || Number.isNaN(price))
+      e.price = "Le prix est requis.";
     else if (price < 0) e.price = "Le prix doit être positif.";
 
     if (form.cost !== "" && (Number.isNaN(cost) || cost < 0)) {
       e.cost = "Le coût doit être positif.";
     }
 
-    if (form.stock === "" || Number.isNaN(stock)) e.stock = "Le stock est requis.";
-    else if (!Number.isInteger(stock) || stock < 0) e.stock = "Le stock doit être un entier ≥ 0.";
+    if (form.stock === "" || Number.isNaN(stock))
+      e.stock = "Le stock est requis.";
+    else if (!Number.isInteger(stock) || stock < 0)
+      e.stock = "Le stock doit être un entier ≥ 0.";
 
     if (!form.category) e.category = "La catégorie est requise.";
     if (!form.gender) e.gender = "Le genre est requis.";
@@ -157,7 +165,7 @@ export default function AddProduct() {
     }
 
     // fichiers du carrousel (même clé "images")
-    for (const f of (form.images || [])) {
+    for (const f of form.images || []) {
       fd.append("images", f, f.name);
     }
     return fd;
@@ -168,7 +176,9 @@ export default function AddProduct() {
     if (!validate()) return;
 
     if (!API) {
-      alert("REACT_APP_API_URL n'est pas défini dans .env (ex: http://127.0.0.1:5000)");
+      alert(
+        "REACT_APP_API_URL n'est pas défini dans .env (ex: http://127.0.0.1:5000)"
+      );
       return;
     }
 
@@ -178,16 +188,16 @@ export default function AddProduct() {
       setSubmitting(true);
       const res = await fetch(`${API}/admin/products`, {
         method: "POST",
-        body: fd,                 // ne pas définir Content-Type
-        credentials: "include",   // pour la session
+        body: fd, // ne pas définir Content-Type
+        credentials: "include", // pour la session
       });
 
+      const data = await res.json().catch(() => ({})); // lecture unique
+
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `Erreur ${res.status}`);
+        throw new Error(data.error || `Erreur ${res.status}`);
       }
 
-      await res.json();
       alert("Produit ajouté avec succès !");
       navigate("/admin/dashboard");
     } catch (err) {
@@ -250,9 +260,12 @@ export default function AddProduct() {
             </nav>
           </div>
           <div>
-            <Link className="btn btn-outline-secondary" to="/admin/dashboard">
+            <a href="/admin/dashboard" className="btn btn-outline-secondary">
+              Annuler
+            </a>
+            <Link className="btn btn-outline-primary" to="/admin/dashboard">
               ← Retour Tableau de bord
-            </Link>{" "}
+            </Link>
           </div>
         </div>
 
@@ -277,12 +290,20 @@ export default function AddProduct() {
                       <img
                         src={preview}
                         alt="Aperçu"
-                        style={{ maxWidth: "100%", maxHeight: 240, objectFit: "contain" }}
+                        style={{
+                          maxWidth: "100%",
+                          maxHeight: 240,
+                          objectFit: "contain",
+                        }}
                       />
                     ) : (
                       <div
                         className="text-muted"
-                        style={{ height: 240, display: "grid", placeItems: "center" }}
+                        style={{
+                          height: 240,
+                          display: "grid",
+                          placeItems: "center",
+                        }}
                       >
                         Aucun aperçu
                       </div>
@@ -291,7 +312,9 @@ export default function AddProduct() {
 
                   {/* Carrousel: sélection + miniatures */}
                   <div className="mt-4">
-                    <label className="form-label">Images (carrousel) — 3 à 4 conseillées</label>
+                    <label className="form-label">
+                      Images (carrousel) — 3 à 4 conseillées
+                    </label>
                     {/* //ref={imagesRef}  */}
                     <input
                       ref={imagesRef}
@@ -319,7 +342,11 @@ export default function AddProduct() {
                             <img
                               src={imgUrl}
                               alt={`preview-${i}`}
-                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "cover",
+                              }}
                             />
                             <button
                               type="button"
@@ -357,13 +384,17 @@ export default function AddProduct() {
                       <label className="form-label">Nom</label>
                       <input
                         type="text"
-                        className={`form-control ${errors.name ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.name ? "is-invalid" : ""
+                        }`}
                         name="name"
                         value={form.name}
                         onChange={handleChange}
                         placeholder="Ex : T-Shirt coton col rond"
                       />
-                      {errors.name && <div className="invalid-feedback">{errors.name}</div>}
+                      {errors.name && (
+                        <div className="invalid-feedback">{errors.name}</div>
+                      )}
                     </div>
 
                     <div className="col-12">
@@ -383,14 +414,18 @@ export default function AddProduct() {
                       <input
                         type="number"
                         step="0.01"
-                        className={`form-control ${errors.price ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.price ? "is-invalid" : ""
+                        }`}
                         name="price"
                         value={form.price}
                         onChange={handleChange}
                         placeholder="Ex : 59.99"
                         min="0"
                       />
-                      {errors.price && <div className="invalid-feedback">{errors.price}</div>}
+                      {errors.price && (
+                        <div className="invalid-feedback">{errors.price}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
@@ -398,28 +433,36 @@ export default function AddProduct() {
                       <input
                         type="number"
                         step="0.01"
-                        className={`form-control ${errors.cost ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.cost ? "is-invalid" : ""
+                        }`}
                         name="cost"
                         value={form.cost}
                         onChange={handleChange}
                         placeholder="Ex : 22.50"
                         min="0"
                       />
-                      {errors.cost && <div className="invalid-feedback">{errors.cost}</div>}
+                      {errors.cost && (
+                        <div className="invalid-feedback">{errors.cost}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Stock</label>
                       <input
                         type="number"
-                        className={`form-control ${errors.stock ? "is-invalid" : ""}`}
+                        className={`form-control ${
+                          errors.stock ? "is-invalid" : ""
+                        }`}
                         name="stock"
                         value={form.stock}
                         onChange={handleChange}
                         placeholder="Ex : 25"
                         min="0"
                       />
-                      {errors.stock && <div className="invalid-feedback">{errors.stock}</div>}
+                      {errors.stock && (
+                        <div className="invalid-feedback">{errors.stock}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
@@ -454,7 +497,9 @@ export default function AddProduct() {
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Catégorie</label>
                       <select
-                        className={`form-select ${errors.category ? "is-invalid" : ""}`}
+                        className={`form-select ${
+                          errors.category ? "is-invalid" : ""
+                        }`}
                         name="category"
                         value={form.category}
                         onChange={handleChange}
@@ -466,13 +511,19 @@ export default function AddProduct() {
                         <option>Robe</option>
                         <option>Souliers</option>
                       </select>
-                      {errors.category && <div className="invalid-feedback">{errors.category}</div>}
+                      {errors.category && (
+                        <div className="invalid-feedback">
+                          {errors.category}
+                        </div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4">
                       <label className="form-label">Genre</label>
                       <select
-                        className={`form-select ${errors.gender ? "is-invalid" : ""}`}
+                        className={`form-select ${
+                          errors.gender ? "is-invalid" : ""
+                        }`}
                         name="gender"
                         value={form.gender}
                         onChange={handleChange}
@@ -481,7 +532,9 @@ export default function AddProduct() {
                         <option>Femme</option>
                         <option>Unisexe</option>
                       </select>
-                      {errors.gender && <div className="invalid-feedback">{errors.gender}</div>}
+                      {errors.gender && (
+                        <div className="invalid-feedback">{errors.gender}</div>
+                      )}
                     </div>
 
                     <div className="col-6 col-lg-4 d-flex align-items-end">
@@ -529,7 +582,11 @@ export default function AddProduct() {
                 >
                   Réinitialiser
                 </button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={submitting}
+                >
                   {submitting ? "Ajout en cours…" : "Ajouter le produit"}
                 </button>
               </div>

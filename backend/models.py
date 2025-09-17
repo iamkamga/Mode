@@ -59,6 +59,14 @@ class Product(db.Model):
     created_at  = db.Column(db.DateTime(timezone=True), server_default=func.now())
     updated_at  = db.Column(db.DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     # relation (ordre par position)
+
+    images = db.relationship(
+        "ProductImage",
+        order_by="ProductImage.position",
+        cascade="all, delete-orphan",
+        backref="product"
+    )
+
     #images = db.relationship(
         #"ProductImage",
         #order_by="ProductImage.position",
@@ -73,6 +81,7 @@ class Product(db.Model):
                 order_by="ProductImage.position.asc()",
                 lazy="selectin",
             )
+
 
     def to_dict(self):
         imgs = [pi.url for pi in (self.images or [])]
@@ -164,4 +173,36 @@ class Review(db.Model):
                 "prenom": getattr(self.user, "prenom", None),
                 "email": getattr(self.user, "email", None),
             },
+        }
+
+# ---------- Wishlist ----------
+class Wishlist(db.Model):
+    __tablename__ = "wishlist"
+    __table_args__ = {"schema": SCHEMA}
+
+    user_id = db.Column(db.BigInteger, db.ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"), primary_key=True)
+    product_id = db.Column(db.BigInteger, db.ForeignKey(f"{SCHEMA}.products.id", ondelete="CASCADE"), primary_key=True)
+    added_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
+
+    # Relations bidirectionnelles
+    user = db.relationship("User", backref="wishlist_items")
+    product = db.relationship("Product", backref=db.backref("wishlisted_by", passive_deletes=True))
+
+    def to_dict(self):
+        if not self.product:
+            return { "id": self.product_id, "error": "Produit introuvable" }
+        return {
+            "id": self.product.id,
+            "title": self.product.name,
+            "img": self.product.image_url,
+            "price": float(self.product.price),
+            "tag": "Nouveauté" if self.product.promo else "Standard",
+            "color": self.product.color,
+            "description": self.product.description,
+            "stock": self.product.stock,
+            "promo": self.product.promo,
+            "category": self.product.category,
+            "gender": self.product.gender,
+            "active": self.product.active,
+            "sizes": self.product.size.split(",") if self.product.size else []
         }

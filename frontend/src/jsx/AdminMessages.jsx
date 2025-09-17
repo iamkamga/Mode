@@ -3,12 +3,12 @@ import axios from "axios";
 import "../css/AdminMessages.css";
 import logo from "../assets/logo.png";
 import { Link } from "react-router-dom";
-import { API_BASE } from "../api"; // ✅ utilise la même base que partout
+import { API_BASE } from "../api"; // utilise la même base que partout
 
 // axios configuré: en DEV => baseURL: "" (proxy CRA), cookies inclus
 const http = axios.create({
-  baseURL: API_BASE,      // "" en dev, REACT_APP_API_URL en prod
-  withCredentials: true,  // pour envoyer le cookie de session
+  baseURL: API_BASE, // "" en dev, REACT_APP_API_URL en prod
+  withCredentials: true, // pour envoyer le cookie de session
 });
 
 const SIMPLE_EMAIL_MODE = true; // mailto direct
@@ -19,7 +19,9 @@ export default function AdminMessages() {
   const [err, setErr] = useState(null);
 
   // THEME -------------------------------------------------------------
-  const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "auto");
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("theme") || "auto"
+  );
   const applyTheme = (t) => {
     const root = document.documentElement;
     if (t === "auto") root.removeAttribute("data-theme");
@@ -29,7 +31,8 @@ export default function AdminMessages() {
     applyTheme(theme);
     localStorage.setItem("theme", theme);
   }, [theme]);
-  const cycleTheme = () => setTheme((t) => (t === "auto" ? "dark" : t === "dark" ? "light" : "auto"));
+  const cycleTheme = () =>
+    setTheme((t) => (t === "auto" ? "dark" : t === "dark" ? "light" : "auto"));
   const themeLabel = theme === "auto" ? "A" : theme === "dark" ? "🌙" : "☀️";
 
   // UI state ----------------------------------------------------------
@@ -68,11 +71,18 @@ export default function AdminMessages() {
   };
 
   const initials = (name = "") =>
-    name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join("") || "?";
   const formatDate = (iso) => (iso ? new Date(iso).toLocaleString() : "");
 
   const openMailClient = ({ to, subject, body }) => {
-    const url = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject || "")}&body=${encodeURIComponent(body || "")}`;
+    const url = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(
+      subject || ""
+    )}&body=${encodeURIComponent(body || "")}`;
     window.location.href = url;
   };
 
@@ -81,8 +91,11 @@ export default function AdminMessages() {
     const body = (replyData.message || "").trim();
 
     if (SIMPLE_EMAIL_MODE) {
-      if (!body && !window.confirm("Le corps du message est vide. Continuer ?")) return;
-      try { await setStatus(item.id, "traite"); } catch {}
+      if (!body && !window.confirm("Le corps du message est vide. Continuer ?"))
+        return;
+      try {
+        await setStatus(item.id, "traite");
+      } catch {}
       openMailClient({ to: item.email, subject, body });
       setReplyOpen(null);
       setReplyData({ subject: "", message: "" });
@@ -90,12 +103,18 @@ export default function AdminMessages() {
     }
 
     try {
-      await http.post(`/api/admin/contact-messages/${item.id}/reply`, { subject, message: body });
+      await http.post(`/api/admin/contact-messages/${item.id}/reply`, {
+        subject,
+        message: body,
+      });
       setReplyOpen(null);
       setReplyData({ subject: "", message: "" });
       load();
     } catch (e) {
-      alert((e?.response?.data?.error || "Envoi impossible via serveur.") + "\n\nOuverture du client e-mail local.");
+      alert(
+        (e?.response?.data?.error || "Envoi impossible via serveur.") +
+          "\n\nOuverture du client e-mail local."
+      );
       openMailClient({ to: item.email, subject, body });
     }
   };
@@ -103,7 +122,8 @@ export default function AdminMessages() {
   // Filtrage + pagination ---------------------------------------------
   const filtered = useMemo(() => {
     let data = [...rows];
-    if (statusFilter !== "all") data = data.filter((r) => (r.status || "nouveau") === statusFilter);
+    if (statusFilter !== "all")
+      data = data.filter((r) => (r.status || "nouveau") === statusFilter);
     if (search.trim()) {
       const q = search.toLowerCase();
       data = data.filter(
@@ -122,7 +142,9 @@ export default function AdminMessages() {
   const currentPage = Math.min(page, totalPages);
   const start = (currentPage - 1) * pageSize;
   const pageRows = filtered.slice(start, start + pageSize);
-  useEffect(() => { setPage(1); }, [search, statusFilter, pageSize]);
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter, pageSize]);
 
   return (
     <div className="adm-wrap container">
@@ -130,14 +152,26 @@ export default function AdminMessages() {
         <div>
           <div className="header-title">
             <img src={logo} alt="CasaMode Logo" className="page-logo" />
-            <h1>Messages de contact <span className="brand-dot">admin</span></h1>
+            <h1>
+              Messages de contact <span className="brand-dot">admin</span>
+            </h1>
           </div>
           <p className="muted">Clair/sombre auto, réponses en un clic.</p>
         </div>
         <div className="hdr-actions">
-          <button className="btn btn-lite" onClick={cycleTheme} title="Changer le thème">{themeLabel}</button>
-          <button className="btn btn-refresh" onClick={load} title="Rafraîchir">↻</button>
-          <Link className="btn btn-outline-secondary" to="/admin/dashboard">← Retour Tableau de bord</Link>
+          <button
+            className="btn btn-lite"
+            onClick={cycleTheme}
+            title="Changer le thème"
+          >
+            {themeLabel}
+          </button>
+          <button className="btn btn-refresh" onClick={load} title="Rafraîchir">
+            ↻
+          </button>
+          <Link className="btn btn-outline-primary" to="/admin/dashboard">
+            ← Retour Tableau de bord
+          </Link>
         </div>
       </div>
 
@@ -153,7 +187,10 @@ export default function AdminMessages() {
           </div>
           <div className="filter">
             <label>Statut</label>
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
               <option value="all">Tous</option>
               <option value="nouveau">Nouveaux</option>
               <option value="lu">Lu</option>
@@ -163,7 +200,10 @@ export default function AdminMessages() {
         </div>
         <div className="toolbar-right">
           <label>Par page</label>
-          <select value={pageSize} onChange={(e) => setPageSize(+e.target.value)}>
+          <select
+            value={pageSize}
+            onChange={(e) => setPageSize(+e.target.value)}
+          >
             <option>5</option>
             <option>8</option>
             <option>12</option>
@@ -193,40 +233,72 @@ export default function AdminMessages() {
                 <tbody>
                   {pageRows.map((r) => (
                     <tr key={r.id} className="row-item">
-                      <td className="col-date"><div className="date">{formatDate(r.created_at)}</div></td>
+                      <td className="col-date">
+                        <div className="date">{formatDate(r.created_at)}</div>
+                      </td>
                       <td className="col-contact">
                         <div className="avatar">{initials(r.nom)}</div>
                         <div className="cinfo">
                           <div className="cname">{r.nom}</div>
-                          <a className="cmail" href={`mailto:${r.email}`}>{r.email}</a>
+                          <a className="cmail" href={`mailto:${r.email}`}>
+                            {r.email}
+                          </a>
                         </div>
                       </td>
                       <td className="col-objet">
-                        <span className={`pill pill-${(r.sujet || "Autre").toLowerCase()}`}>{r.sujet}</span>
+                        <span
+                          className={`pill pill-${(
+                            r.sujet || "Autre"
+                          ).toLowerCase()}`}
+                        >
+                          {r.sujet}
+                        </span>
                       </td>
                       <td className="col-message">
-                        <div className="msg-trunc" title={r.message}>{r.message}</div>
-                        <button className="link" onClick={() => setPreviewItem(r)}>Voir</button>
+                        <div className="msg-trunc" title={r.message}>
+                          {r.message}
+                        </div>
+                        <button
+                          className="link"
+                          onClick={() => setPreviewItem(r)}
+                        >
+                          Voir
+                        </button>
                       </td>
                       <td className="col-status">
-                        <span className={
-                          "status " +
-                          ((r.status === "traite" && "ok") ||
-                           (r.status === "lu" && "info") ||
-                           "new")
-                        }>
+                        <span
+                          className={
+                            "status " +
+                            ((r.status === "traite" && "ok") ||
+                              (r.status === "lu" && "info") ||
+                              "new")
+                          }
+                        >
                           {r.status || "nouveau"}
                         </span>
                       </td>
                       <td className="col-actions">
                         <div className="act-row">
-                          <button className="btn btn-lite" onClick={() => setStatus(r.id, "lu")}>Marquer lu</button>
-                          <button className="btn btn-ok" onClick={() => setStatus(r.id, "traite")}>Traité</button>
+                          <button
+                            className="btn btn-lite"
+                            onClick={() => setStatus(r.id, "lu")}
+                          >
+                            Marquer lu
+                          </button>
+                          <button
+                            className="btn btn-ok"
+                            onClick={() => setStatus(r.id, "traite")}
+                          >
+                            Traité
+                          </button>
                           <button
                             className="btn btn-outline"
                             onClick={() => {
                               setReplyOpen(replyOpen === r.id ? null : r.id);
-                              setReplyData((d) => ({ ...d, subject: `Re: ${r.sujet}` }));
+                              setReplyData((d) => ({
+                                ...d,
+                                subject: `Re: ${r.sujet}`,
+                              }));
                             }}
                           >
                             Répondre à l’e-mail
@@ -239,7 +311,12 @@ export default function AdminMessages() {
                               <label>Sujet</label>
                               <input
                                 value={replyData.subject}
-                                onChange={(e) => setReplyData({ ...replyData, subject: e.target.value })}
+                                onChange={(e) =>
+                                  setReplyData({
+                                    ...replyData,
+                                    subject: e.target.value,
+                                  })
+                                }
                               />
                             </div>
                             <div className="row">
@@ -247,14 +324,27 @@ export default function AdminMessages() {
                               <textarea
                                 rows={4}
                                 value={replyData.message}
-                                onChange={(e) => setReplyData({ ...replyData, message: e.target.value })}
+                                onChange={(e) =>
+                                  setReplyData({
+                                    ...replyData,
+                                    message: e.target.value,
+                                  })
+                                }
                               />
                             </div>
                             <div className="row actions">
-                              <button className="btn btn-primary" onClick={() => sendReply(r)}>
+                              <button
+                                className="btn btn-primary"
+                                onClick={() => sendReply(r)}
+                              >
                                 {SIMPLE_EMAIL_MODE ? "Envoyer" : "Envoyer"}
                               </button>
-                              <button className="btn btn-link" onClick={() => setReplyOpen(null)}>Annuler</button>
+                              <button
+                                className="btn btn-link"
+                                onClick={() => setReplyOpen(null)}
+                              >
+                                Annuler
+                              </button>
                             </div>
                           </div>
                         )}
@@ -263,7 +353,9 @@ export default function AdminMessages() {
                   ))}
                   {pageRows.length === 0 && (
                     <tr>
-                      <td colSpan={6}><div className="empty">Aucun message.</div></td>
+                      <td colSpan={6}>
+                        <div className="empty">Aucun message.</div>
+                      </td>
                     </tr>
                   )}
                 </tbody>
@@ -271,9 +363,23 @@ export default function AdminMessages() {
             </div>
 
             <div className="pager">
-              <button className="btn btn-lite" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>← Précédent</button>
-              <div className="pg-info">Page {currentPage} / {totalPages} • {total} résultat(s)</div>
-              <button className="btn btn-lite" disabled={currentPage === totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Suivant →</button>
+              <button
+                className="btn btn-lite"
+                disabled={currentPage === 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                ← Précédent
+              </button>
+              <div className="pg-info">
+                Page {currentPage} / {totalPages} • {total} résultat(s)
+              </div>
+              <button
+                className="btn btn-lite"
+                disabled={currentPage === totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Suivant →
+              </button>
             </div>
           </>
         )}
@@ -286,10 +392,19 @@ export default function AdminMessages() {
               <div>
                 <div className="modal-title">{previewItem.sujet}</div>
                 <div className="modal-sub">
-                  {previewItem.nom} • <a href={`mailto:${previewItem.email}`}>{previewItem.email}</a> • {formatDate(previewItem.created_at)}
+                  {previewItem.nom} •{" "}
+                  <a href={`mailto:${previewItem.email}`}>
+                    {previewItem.email}
+                  </a>{" "}
+                  • {formatDate(previewItem.created_at)}
                 </div>
               </div>
-              <button className="btn btn-lite" onClick={() => setPreviewItem(null)}>✕</button>
+              <button
+                className="btn btn-lite"
+                onClick={() => setPreviewItem(null)}
+              >
+                ✕
+              </button>
             </div>
             <div className="modal-body">
               <pre className="msg-full">{previewItem.message}</pre>
@@ -307,7 +422,13 @@ export default function AdminMessages() {
               >
                 Répondre
               </button>
-              <button className="btn btn-ok" onClick={() => { setStatus(previewItem.id, "traite"); setPreviewItem(null); }}>
+              <button
+                className="btn btn-ok"
+                onClick={() => {
+                  setStatus(previewItem.id, "traite");
+                  setPreviewItem(null);
+                }}
+              >
                 Marquer traité
               </button>
             </div>

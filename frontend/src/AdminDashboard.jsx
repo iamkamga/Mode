@@ -35,13 +35,17 @@ function ProductsTable({ query, setQuery, data, loading, onPage, onDelete }) {
             style={{ maxWidth: 320 }}
             placeholder="Rechercher (nom, catégorie, couleur…)"
             value={query.search}
-            onChange={(e) => setQuery((q) => ({ ...q, search: e.target.value, page: 1 }))}
+            onChange={(e) =>
+              setQuery((q) => ({ ...q, search: e.target.value, page: 1 }))
+            }
           />
           <select
             className="form-select"
             style={{ maxWidth: 180 }}
             value={query.category}
-            onChange={(e) => setQuery((q) => ({ ...q, category: e.target.value, page: 1 }))}
+            onChange={(e) =>
+              setQuery((q) => ({ ...q, category: e.target.value, page: 1 }))
+            }
           >
             <option value="">Toutes catégories</option>
             <option>T-Shirt</option>
@@ -55,7 +59,9 @@ function ProductsTable({ query, setQuery, data, loading, onPage, onDelete }) {
             className="form-select"
             style={{ maxWidth: 180 }}
             value={query.gender}
-            onChange={(e) => setQuery((q) => ({ ...q, gender: e.target.value, page: 1 }))}
+            onChange={(e) =>
+              setQuery((q) => ({ ...q, gender: e.target.value, page: 1 }))
+            }
           >
             <option value="">Tous genres</option>
             <option>Homme</option>
@@ -66,7 +72,9 @@ function ProductsTable({ query, setQuery, data, loading, onPage, onDelete }) {
             className="form-select"
             style={{ maxWidth: 160 }}
             value={query.active}
-            onChange={(e) => setQuery((q) => ({ ...q, active: e.target.value, page: 1 }))}
+            onChange={(e) =>
+              setQuery((q) => ({ ...q, active: e.target.value, page: 1 }))
+            }
           >
             <option value="">Actif/Inactif</option>
             <option value="true">Actifs</option>
@@ -76,14 +84,19 @@ function ProductsTable({ query, setQuery, data, loading, onPage, onDelete }) {
             className="form-select"
             style={{ maxWidth: 150 }}
             value={query.promo}
-            onChange={(e) => setQuery((q) => ({ ...q, promo: e.target.value, page: 1 }))}
+            onChange={(e) =>
+              setQuery((q) => ({ ...q, promo: e.target.value, page: 1 }))
+            }
           >
             <option value="">Promo ?</option>
             <option value="true">En promo</option>
             <option value="false">Sans promo</option>
           </select>
 
-          <a href="/admin/products/add" className="btn btn-primary ms-auto">
+          <a
+            href="/admin/products/add"
+            className="btn btn-outline-primary ms-auto"
+          >
             Ajouter un produit
           </a>
         </div>
@@ -116,7 +129,12 @@ function ProductsTable({ query, setQuery, data, loading, onPage, onDelete }) {
                         <img
                           src={p.image_url}
                           alt={p.name}
-                          style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 6 }}
+                          style={{
+                            width: 48,
+                            height: 48,
+                            objectFit: "cover",
+                            borderRadius: 6,
+                          }}
                         />
                       ) : (
                         <div className="text-muted small">—</div>
@@ -134,7 +152,9 @@ function ProductsTable({ query, setQuery, data, loading, onPage, onDelete }) {
                         ? `$ ${Number(p.price).toFixed(2)}`
                         : "—"}
                     </td>
-                    <td className={p.stock <= 5 ? "text-danger" : ""}>{p.stock}</td>
+                    <td className={p.stock <= 5 ? "text-danger" : ""}>
+                      {p.stock}
+                    </td>
                     <td>{p.gender}</td>
                     <td>
                       {p.active ? (
@@ -142,18 +162,29 @@ function ProductsTable({ query, setQuery, data, loading, onPage, onDelete }) {
                       ) : (
                         <span className="badge bg-secondary">Inactif</span>
                       )}{" "}
-                      {p.promo ? <span className="badge bg-warning text-dark ms-1">Promo</span> : null}
+                      {p.promo ? (
+                        <span className="badge bg-warning text-dark ms-1">
+                          Promo
+                        </span>
+                      ) : null}
                     </td>
                     <td className="text-end">
                       <div className="actions-cell">
-                        <a href={`/admin/products/${p.id}/edit`} className="btn btn-sm btn-outline-primary">
+                        <a
+                          href={`/admin/products/${p.id}/edit`}
+                          className="btn btn-sm btn-outline-primary"
+                        >
                           Modifier
                         </a>
                         <span className="vr divider" aria-hidden="true"></span>
                         <button
                           className="btn btn-sm btn-outline-danger"
                           onClick={() => {
-                            if (window.confirm(`Supprimer définitivement « ${p.name} » ?`)) {
+                            if (
+                              window.confirm(
+                                `Supprimer définitivement « ${p.name} » ?`
+                              )
+                            ) {
                               onDelete?.(p.id);
                             }
                           }}
@@ -241,7 +272,9 @@ export default function AdminDashboard() {
 
   // Charge les stats
   const loadStats = useCallback(() => {
-    jfetch("/admin/stats").then(setStats).catch(() => setStats(null));
+    jfetch("/admin/stats")
+      .then(setStats)
+      .catch(() => setStats(null));
   }, []);
 
   useEffect(() => {
@@ -292,23 +325,17 @@ export default function AdminDashboard() {
       <AdminHeader prenom={prenom} onLogout={logout} />
 
       <div className="container py-4">
-        {/* <div className="d-flex justify-content-between align-items-center mb-3">
-          <h3 className="mb-0">Tableau de bord</h3>
-          <a href="/admin/messages" className="btn btn-primary">
-            Afficher les messages
-          </a>
-        </div> */}
         <div className="d-flex justify-content-between align-items-center mb-3">
-  <h3 className="mb-0">Tableau de bord</h3>
-  <div className="d-flex gap-2">
-    <a href="/admin/messages" className="btn btn-outline-primary">
-      Afficher les messages
-    </a>
-    <a href="/admin/reviews" className="btn btn-outline-primary">
-      Avis clients
-    </a>
-  </div>
-</div>
+          <h3 className="mb-0">Tableau de bord</h3>
+          <div className="d-flex gap-2">
+            <a href="/admin/messages" className="btn btn-outline-primary">
+              Afficher les messages
+            </a>
+            <a href="/admin/reviews" className="btn btn-outline-primary">
+              Avis clients
+            </a>
+          </div>
+        </div>
 
         <div className="row">
           <StatCard title="Produits en stock" value={stats?.in_stock ?? "—"} />

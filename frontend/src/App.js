@@ -35,7 +35,6 @@ function App() {
         }
       />
       <Route path="/contact" element={<Contact />} />
-      <Route path="/admin/messages" element={<AdminMessages />} />
       <Route path="/wishlist" element={<Wishlist />} />
       {/* Dashboard protégé */}
       <Route
@@ -56,11 +55,20 @@ function App() {
         }
       />
       <Route path="/admin/login" element={<AdminLogin />} />
+
       <Route
         path="/admin/reviews"
         element={
-          <ProtectedRoute admin>
+          <ProtectedRoute>
             <AdminReviews />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/messages"
+        element={
+          <ProtectedRoute admin>
+            <AdminMessages />
           </ProtectedRoute>
         }
       />

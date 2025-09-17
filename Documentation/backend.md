@@ -1,15 +1,12 @@
 
 ```bash
+#instal psycopg2
+# pip install psycopg2-binary
+# pip install "psycopg[binary]"
 
 cd backend
-
 # créer un environnement virtuel (ex: Python 3.13)
 python -m venv venv_py313
-
-
-#instal psycopg2
-pip install psycopg2-binary
-pip install "psycopg[binary]"
 # activer l’environnement (Windows)
 venv_py313/Scripts/activate
 # installer les dépendances

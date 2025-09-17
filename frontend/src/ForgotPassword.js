@@ -37,7 +37,9 @@ function ForgotPassword() {
         navigate("/login"); // ou "/"
       }, 1500);
     } catch (error) {
-      setMessage(error.response?.data?.error || "Erreur lors de la réinitialisation.");
+      setMessage(
+        error.response?.data?.error || "Erreur lors de la réinitialisation."
+      );
     }
   };
 
@@ -53,8 +55,18 @@ function ForgotPassword() {
 
         <form onSubmit={handleSubmit} autoComplete="off" noValidate>
           {/* appâts pour absorber l’autofill */}
-          <input type="text" name="fakeuser" autoComplete="username" style={{ display: "none" }} />
-          <input type="password" name="fakepass" autoComplete="new-password" style={{ display: "none" }} />
+          <input
+            type="text"
+            name="fakeuser"
+            autoComplete="username"
+            style={{ display: "none" }}
+          />
+          <input
+            type="password"
+            name="fakepass"
+            autoComplete="new-password"
+            style={{ display: "none" }}
+          />
 
           <div className="mb-3">
             <label className="form-label">Email</label>
@@ -70,7 +82,7 @@ function ForgotPassword() {
               id="contact_email_6f8c"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              readOnly={!unlock}              // verrouillé au montage…
+              readOnly={!unlock} // verrouillé au montage…
               onFocus={() => setUnlock(true)} // …déverrouillé au premier focus
               required
             />

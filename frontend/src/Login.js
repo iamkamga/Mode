@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 
@@ -8,7 +7,7 @@ const API =
 
 export default function Login() {
   const nav = useNavigate();
-  const [email, setEmail] = useState("");             // ← pas de valeur par défaut
+  const [email, setEmail] = useState(""); // ← pas de valeur par défaut
   const [motDePasse, setMotDePasse] = useState("");
   const [err, setErr] = useState("");
 
@@ -30,14 +29,17 @@ export default function Login() {
       // garder l’affichage du prénom côté UI
       if (data?.prenom) localStorage.setItem("prenom", data.prenom);
 
-      nav("/products");
+      window.location.assign("/home");
     } catch (e) {
       setErr(e.message || "Connexion impossible.");
     }
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#2e2e2e" }} className="d-flex align-items-center">
+    <div
+      style={{ minHeight: "100vh", background: "#2e2e2e" }}
+      className="d-flex align-items-center"
+    >
       <div className="container">
         <div className="mx-auto" style={{ maxWidth: 540 }}>
           <div className="card shadow-lg border-0" style={{ borderRadius: 12 }}>
@@ -61,8 +63,8 @@ export default function Login() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="votre@email.com"
-                    autoComplete="off"        // ← limite l’auto-remplissage
-                    name="email_login"         // ← nom différent des forms sauvegardés
+                    autoComplete="off" // ← limite l’auto-remplissage
+                    name="email_login" // ← nom différent des forms sauvegardés
                     required
                   />
                 </div>
@@ -96,7 +98,10 @@ export default function Login() {
                 </button>
 
                 <div className="text-center mt-3">
-                  <Link to="/forgot-password" className="small text-decoration-none">
+                  <Link
+                    to="/forgot-password"
+                    className="small text-decoration-none"
+                  >
                     Mot de passe oublié ?
                   </Link>
                 </div>

@@ -2,6 +2,8 @@ import os, smtplib
 import uuid  
 from flask import Flask, current_app, request, jsonify, send_from_directory, session, send_from_directory, url_for
 from flask_cors import CORS
+from flask import make_response
+from models import Wishlist;
 from datetime import datetime
 from decimal import Decimal
 from sqlalchemy import text
@@ -44,7 +46,8 @@ db.init_app(app)
 #CORS(app, supports_credentials=True)
 ALLOWED_SUBJECTS = {"Information", "Réclamation","Aide","Autre"}
 VALID_STATUSES = {"nouveau", "lu", "traite"}
-# ADMIN_KEY = os.getenv("ADMIN_KEY", "dev-admin")
+ADMIN_KEY = os.getenv("ADMIN_KEY", "dev-admin")
+
 
 # Session (1h d'inactivité)
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=1)
@@ -112,43 +115,6 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 def allowed_file(filename: str) -> bool:
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 # ------ AUTH ---
-#@app.route("/signup", methods=["POST"])
-#def signup():
-    #data = request.json
-    #required_fields = ['nom', 'prenom', 'adresse', 'telephone', 'email', 'mot_de_passe']
-    #if not all(field in data and data[field] for field in required_fields):
-        #return jsonify({"error": "Tous les champs sont obligatoires"}), 400
-
-    #if len(data['mot_de_passe']) < 8:
-        #return jsonify({"error": "Mot de passe trop court"}), 400
-
-    #if data['mot_de_passe'] != data.get('confirmation_mdp', ''):
-        #return jsonify({"error": "Les mots de passe ne correspondent pas."}), 400
-
-    #hashed_password = bcrypt.hashpw(
-        #data['mot_de_passe'].encode('utf-8'),
-        #bcrypt.gensalt()
-    #).decode('utf-8')
-
-    #try:
-        #new_user = User(
-            #nom=data['nom'],
-            #prenom=data['prenom'],
-            #adresse=data['adresse'],
-            #telephone=data['telephone'],
-            #email=data['email'],
-            #mot_de_passe=hashed_password,
-            #accepte_emails=data.get('accepte_emails', False)
-        #)
-        #db.session.add(new_user)
-        #db.session.commit()
-
-    #except Exception as e:
-        #db.session.rollback()
-        #print(f"Erreur lors de l'inscription : {e}")
-        #return jsonify({"error": "Erreur lors de la création du compte."}), 500
-
-    #return jsonify({"message": "Compte créé avec succès"}), 201
 
 @app.route("/signup", methods=["POST"])
 def signup():
@@ -237,12 +203,12 @@ def login():
         "role": session["user_role"],
     }), 200
 
-
-
-#@app.route("/logout", methods=["POST"])
-#def logout():
-    #session.clear()
-    #return jsonify({"message": "Déconnexion réussie"}), 200
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    response = make_response(jsonify({"message": "Déconnexion réussie"}), 200)
+    response.set_cookie("session", "", expires=0, path="/")  # ← force l'expiration
+    return response
 
 #-----------------deconnection user-----------------
 @app.post("/logout-user")
@@ -261,28 +227,6 @@ def logout_admin():
         session.pop(k, None)
     return jsonify({"message": "Déconnexion admin ok"}), 200
 
-
-#@app.route("/reset-password", methods=["POST"])
-#def reset_password():
-    #data = request.json
-    #email = data.get("email")
-    #new_password = data.get("new_password")
-
-    #if not email or not new_password:
-        #return jsonify({"error": "Champs manquants"}), 400
-
-    #user = User.query.filter_by(email=email).first()
-
-    #if not user:
-        #return jsonify({"error": "Utilisateur non trouvé."}), 404
-
-    # Hash du nouveau mot de passe
-    #hashed_password = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-
-    #user.mot_de_passe = hashed_password
-    #db.session.commit()
-
-    #return jsonify({"message": "Mot de passe réinitialisé avec succès."}), 200
 
 @app.route("/reset-password", methods=["POST"])
 def reset_password():
@@ -306,7 +250,6 @@ def reset_password():
     ).decode("utf-8")
     db.session.commit()
     return jsonify({"message": "Mot de passe réinitialisé avec succès."}), 200
-
 
 # Servir les images uploadées
 @app.route("/uploads/<path:filename>")
@@ -353,13 +296,7 @@ def create_product():
         active = str(form.get("active", "true")).lower() in ("true", "1", "on", "yes")
 
         image_url = None
-        #file = request.files.get("image")
-        #if file and allowed_file(file.filename):
-            #fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(file.filename)
-            #file.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
-            # URL absolue accessible dans le front
-            #image_url = url_for("uploads", filename=fname, _external=True)
-
+    
         image_url = save_file(request.files.get("image"))
 
         product = Product(
@@ -381,15 +318,7 @@ def create_product():
         #db.session.commit()
         db.session.flush()   # pour avoir product.id
 
-        # --- images multiples (carrousel) ---
-        #multi = request.files.getlist("images")  # <input name="images" multiple>
-        #for idx, f in enumerate(multi):
-            #if f and allowed_file(f.filename):
-                #fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(f.filename)
-                #f.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
-                #url = url_for("uploads", filename=fname, _external=True)
-                #db.session.add(ProductImage(product_id=product.id, url=url, position=idx))
-
+      
         multi = request.files.getlist("images")
         for idx, f in enumerate(multi):
             url = save_file(f)
@@ -440,12 +369,6 @@ def post_contact():
         db.session.rollback()
         print("Erreur enregistrement contact:", e)
         return jsonify({"error": "Impossible d'enregistrer votre message pour le moment."}), 500
-# --------------------------
-# @app.get("/api/admin/contact-messages")
-# def list_contact_messages():
-#     # À protéger plus tard (auth/admin). Pour l’instant, utile pour vérifier rapidement.
-#     msgs = db.session.execute(db.select(ContactMessage).order_by(ContactMessage.created_at.desc())).scalars().all()
-#     return jsonify([m.to_dict() for m in msgs])
 # ------------- ROUTE: LISTER LES PRODUITS -------------
 @app.route("/admin/products", methods=["GET"])
 @admin_required
@@ -543,23 +466,12 @@ def list_products():
 #     if not ADMIN_KEY or key != ADMIN_KEY:
 #         return jsonify({"error": "Accès admin requis."}), 403
 
-# def _require_admin():
-#     # Ok si connecté en admin via la session
-#     if session.get("admin_role") == "admin":
-#         return None
-#     # Ok si en-tête de dev présent
-#     key = request.headers.get("X-Admin-Key")
-#     if os.getenv("ADMIN_KEY") and key == os.getenv("ADMIN_KEY"):
-#         return None
-#     # Sinon refus
-#     return jsonify({"error": "Accès admin requis."}), 403
-
+ 
 
 
 # Dossier uploads
 # os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 # ---------------------------
-# -------------------------- Contact (ADMIN) --------------------------
 # ==================== Admin Contact Messages (session-only) ====================
 
 # Liste des messages
@@ -599,22 +511,6 @@ def admin_contact_messages_reply(msg_id: int):
     msg.status = "traite"
     db.session.commit()
     return jsonify({"ok": True, "item": msg.to_dict()}), 200
-
-# --- "RÉPONDRE" (mode mailto + marquer traité) --------------------------
-@app.post("/api/admin/contact-messages/<int:msg_id>/reply")
-@admin_required
-def reply_contact_message(msg_id: int):
-    msg = db.session.get(ContactMessage, msg_id)
-    if not msg:
-        return jsonify({"error": "Message introuvable."}), 404
-
-    msg.status = "traite"
-    db.session.commit()
-    return jsonify({
-        "ok": True,
-        "message": "Mode mailto : aucun envoi serveur. Utilisez votre client e-mail.",
-        "item": msg.to_dict(),
-    }), 200
 
     # Facultatif : marquer comme traité
     msg.status = "traite"
@@ -662,31 +558,25 @@ def product_resource(pid):
             p.promo       = to_bool(form.get("promo"),  default=p.promo)
             p.active      = to_bool(form.get("active"), default=p.active)
 
-            # fichier image (optionnel)
-            #file = request.files.get("image")
-            #if file and allowed_file(file.filename):
-                #fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(file.filename)
-                #file.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
-                #p.image_url = url_for("uploads", filename=fname, _external=True)
-
             new_cover = save_file(request.files.get("image"))
             if new_cover:
                 p.image_url = new_cover
 
-            #multi = request.files.getlist("images")
-            #start_pos = (p.images[-1].position + 1) if p.images else 0
-            #for i, f in enumerate(multi):
-                #if f and allowed_file(f.filename):
-                    #fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(f.filename)
-                    #f.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
-                    #url = url_for("uploads", filename=fname, _external=True)
-                    #db.session.add(ProductImage(product_id=p.id, url=url, position=start_pos + i))
-
+           
             multi = request.files.getlist("images")
             start_pos = (max((img.position for img in p.images), default=-1) + 1)
             for i, f in enumerate(multi):
                 url = save_file(f)
                 if url:
+                    db.session.add(ProductImage(product_id=p.id, url=url, position=start_pos + i))
+
+            multi = request.files.getlist("images")
+            start_pos = (p.images[-1].position + 1) if p.images else 0
+            for i, f in enumerate(multi):
+                if f and allowed_file(f.filename):
+                    fname = datetime.utcnow().strftime("%Y%m%d%H%M%S_") + secure_filename(f.filename)
+                    f.save(os.path.join(app.config["UPLOAD_FOLDER"], fname))
+                    url = url_for("uploads", filename=fname, _external=True)
                     db.session.add(ProductImage(product_id=p.id, url=url, position=start_pos + i))
 
             db.session.commit()
@@ -786,12 +676,6 @@ def public_products():
     q = Product.query.filter(Product.active.is_(True))\
                      .order_by(Product.created_at.desc())
     return jsonify([p.to_dict() for p in q]), 200
-# @app.get("/products")
-# def public_products():
-#     q = (Product.query
-#          .filter(Product.active.is_(True))
-#          .order_by(Product.created_at.desc()))
-#     return jsonify([p.to_dict() for p in q]), 200
 
 #-----------------------Route pour recuperer un avi sur un article--------------------
 
@@ -864,8 +748,6 @@ def post_product_review(pid: int):
         print("ERR post_product_review:", e)
         return jsonify({"error": "Erreur serveur."}), 500
 # --------------------------AdminReviews routes--------------------------
-# --------------------------AdminReviews routes--------------------------
-#
 @app.get("/api/admin/reviews")
 @admin_required
 def admin_list_reviews():
@@ -957,7 +839,65 @@ def admin_delete_review(review_id: int):
 
 
 
+
+# ------------------------- Wishlist --------------------------
+
+@app.route("/wishlist", methods=["GET"])
+def get_wishlist():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify({"wishlist": []})
+
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"wishlist": []})
+
+    return jsonify({
+        "user_id": user.id,
+        "email": user.email,
+        "wishlist": [entry.to_dict() for entry in user.wishlist_items]
+    })
+
+@app.route("/wishlist/add", methods=["POST"])
+def add_to_wishlist():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify({"error": "Non connecté"}), 401
+
+    data = request.get_json()
+    product_id = data.get("product_id")
+
+    if not product_id:
+        return jsonify({"error": "ID produit manquant"}), 400
+
+    new_entry = Wishlist(user_id=user_id, product_id=product_id)
+    db.session.add(new_entry)
+    db.session.commit()
+
+    return jsonify({"message": "Produit ajouté à la wishlist"})
+
+@app.route("/wishlist/remove", methods=["POST"])
+def remove_from_wishlist():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify({"error": "Non connecté"}), 401
+
+    data = request.get_json()
+    product_id = data.get("product_id")
+
+    if not product_id:
+        return jsonify({"error": "ID produit manquant"}), 400
+
+    entry = Wishlist.query.filter_by(user_id=user_id, product_id=product_id).first()
+    if entry:
+        db.session.delete(entry)
+        db.session.commit()
+        return jsonify({"message": "Produit retiré de la wishlist"}), 200
+    else:
+        return jsonify({"error": "Produit non trouvé dans la wishlist"}), 404
+
 # ---------------------------Lancer le serveur ---------------------------
+
 if __name__ == "__main__":
     with app.app_context():
         
@@ -967,4 +907,3 @@ if __name__ == "__main__":
         # Créer les tables si elles n'existent pas
         db.create_all()
     app.run(debug=True)
-    

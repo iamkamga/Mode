@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -7,8 +6,6 @@ const API =
   "http://localhost:5000";
 
 export default function AdminLogin() {
-
-  
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", mot_de_passe: "" });
   const [error, setError] = useState("");
@@ -21,7 +18,9 @@ export default function AdminLogin() {
     let alive = true;
     (async () => {
       try {
-        const r = await fetch(`${API}/admin/auth/me`, { credentials: "include" });
+        const r = await fetch(`${API}/admin/auth/me`, {
+          credentials: "include",
+        });
         const d = await r.json();
         if (!alive) return;
         if (d?.ok === true) {
@@ -33,36 +32,40 @@ export default function AdminLogin() {
         if (alive) setChecking(false);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [navigate]);
 
-const onSubmit = async (e) => {
-  e.preventDefault();
-  setError("");
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
 
-  try {
-    const res = await fetch(`${API}/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(form),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+    try {
+      const res = await fetch(`${API}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
 
-    // Vérifie que la session ADMIN (admin_*) existe bien
-    const check = await fetch(`${API}/admin/auth/me`, { credentials: "include" });
-    const me = await check.json().catch(() => ({}));
-    if (!me?.ok) {
-      setError("Accès admin requis.");
-      return;
+      // Vérifie que la session ADMIN (admin_*) existe bien
+      const check = await fetch(`${API}/admin/auth/me`, {
+        credentials: "include",
+      });
+      const me = await check.json().catch(() => ({}));
+      if (!me?.ok) {
+        setError("Accès admin requis.");
+        return;
+      }
+
+      navigate("/admin/dashboard", { replace: true });
+    } catch (err) {
+      setError(err.message || "Connexion impossible.");
     }
-
-    navigate("/admin/dashboard", { replace: true });
-  } catch (err) {
-    setError(err.message || "Connexion impossible.");
-  }
-};
+  };
   // Pendant la vérification initiale, ne rien rediriger/rendre de contradictoire
   if (checking) {
     return (

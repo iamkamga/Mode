@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 
@@ -22,10 +21,13 @@ export default function ProtectedRoute({ children, admin = false }) {
         if (alive) setState({ loading: false, ok: false });
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [admin]);
 
   if (state.loading) return <div className="container py-4">Vérification…</div>;
-  if (!state.ok) return <Navigate to={admin ? "/admin/login" : "/login"} replace />;
+  if (!state.ok)
+    return <Navigate to={admin ? "/admin/login" : "/login"} replace />;
   return children;
 }
