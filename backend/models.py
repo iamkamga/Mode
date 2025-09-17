@@ -176,7 +176,6 @@ class Review(db.Model):
         }
 
 # ---------- Wishlist ----------
-
 class Wishlist(db.Model):
     __tablename__ = "wishlist"
     __table_args__ = {"schema": SCHEMA}
